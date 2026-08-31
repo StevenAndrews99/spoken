@@ -73,8 +73,11 @@ struct ActivityLog {
     }
 
     func records(forProject id: UUID, since date: Date) -> [ActivityRecord] {
+        // Captured as an optional so the comparison inside #Predicate is
+        // optional-to-optional; mixing the two is a SwiftData sharp edge.
+        let target: UUID? = id
         let descriptor = FetchDescriptor<ActivityRecord>(
-            predicate: #Predicate { $0.projectID == id && $0.occurredAt >= date },
+            predicate: #Predicate { $0.projectID == target && $0.occurredAt >= date },
             sortBy: [SortDescriptor(\.occurredAt, order: .reverse)]
         )
         return (try? context.fetch(descriptor)) ?? []

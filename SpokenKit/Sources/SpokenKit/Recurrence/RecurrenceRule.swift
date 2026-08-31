@@ -90,7 +90,8 @@ public struct RecurrenceRule: Sendable, Equatable, Codable {
         }
     }
 
-    static func weekdayName(_ weekday: Int) -> String? {
+    /// Localised short weekday name, for rules and reminder pickers.
+    public static func weekdayName(_ weekday: Int) -> String? {
         let symbols = Calendar(identifier: .gregorian).shortWeekdaySymbols
         guard (1...7).contains(weekday), symbols.count == 7 else { return nil }
         return symbols[weekday - 1]

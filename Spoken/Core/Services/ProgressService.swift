@@ -72,6 +72,18 @@ struct ProgressService {
         )
     }
 
+    /// The colour each role and area was given, so the wheel and its legend
+    /// match the chips those same roles wear elsewhere.
+    func spokeColors() -> [UUID: PaletteToken] {
+        let roles = (try? context.fetch(FetchDescriptor<Role>())) ?? []
+        let areas = (try? context.fetch(FetchDescriptor<LifeArea>())) ?? []
+
+        var colors: [UUID: PaletteToken] = [:]
+        for role in roles { colors[role.id] = role.colorToken }
+        for area in areas { colors[area.id] = area.colorToken }
+        return colors
+    }
+
     /// Roles and areas the user chose to keep on their wheel.
     func wheelIntentions() -> [WheelIntention] {
         let roles = (try? context.fetch(FetchDescriptor<Role>())) ?? []

@@ -11,7 +11,9 @@ import SpokenKit
 struct WheelChart: View {
     let wheel: PersonalWheel
     var size: CGFloat = 220
-    var showsLabels: Bool = true
+    /// The colour each role or area was given elsewhere in the app, so a spoke
+    /// looks the same here as it does on a task chip.
+    var colors: [UUID: PaletteToken] = [:]
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var appeared = false
@@ -95,8 +97,7 @@ struct WheelChart: View {
                 )
                 path.closeSubpath()
 
-                let token = token(for: spoke)
-                context.fill(path, with: .color(token.color.opacity(0.85)))
+                context.fill(path, with: .color(token(for: spoke).color.opacity(0.85)))
             }
 
             // A faint outline at the reference radius shows the intended share
@@ -133,12 +134,15 @@ struct WheelChart: View {
         context.stroke(path, with: .color(Theme.Colors.separator), lineWidth: 1)
     }
 
-    private func token(for spoke: WheelSpoke) -> Color {
-        // Colour is assigned by position so the wheel stays readable even
-        // before roles and areas have been given their own colours.
-        let tokens: [PaletteToken] = [.blue, .sage, .peach, .lavender, .mint, .clay, .yellow, .rose, .slate, .sand]
-        let index = abs(spoke.id.hashValue) % tokens.count
-        return tokens[index].color
+    private func token(for spoke: WheelSpoke) -> PaletteToken {
+        if let assigned = colors[spoke.id] { return assigned }
+
+        // Fallback for a spoke with no colour of its own. Derived from the
+        // identifier's bytes rather than `hashValue`, which Swift seeds per
+        // process — that would repaint the whole wheel on every launch.
+        let palette: [PaletteToken] = [.blue, .sage, .peach, .lavender, .mint, .clay, .yellow, .rose, .slate, .sand]
+        let byte = withUnsafeBytes(of: spoke.id.uuid) { $0.first ?? 0 }
+        return palette[Int(byte) % palette.count]
     }
 
     private var accessibilitySummary: String {
@@ -153,11 +157,15 @@ struct WheelChart: View {
 /// The legend that sits under the wheel, naming each spoke and how it went.
 struct WheelLegend: View {
     let wheel: PersonalWheel
+    var colors: [UUID: PaletteToken] = [:]
 
     var body: some View {
         VStack(spacing: Theme.Spacing.s) {
             ForEach(wheel.spokes.filter { $0.intendedShare > 0 }) { spoke in
                 HStack(spacing: Theme.Spacing.s) {
+                    Circle()
+                        .fill((colors[spoke.id] ?? .slate).color)
+                        .frame(width: 8, height: 8)
                     Text(spoke.name)
                         .font(Theme.Typography.callout)
                         .foregroundStyle(Theme.Colors.textPrimary)

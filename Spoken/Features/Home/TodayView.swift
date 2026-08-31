@@ -226,7 +226,7 @@ struct TodayView: View {
             )
             Card {
                 HStack(spacing: Theme.Spacing.l) {
-                    WheelChart(wheel: viewModel.wheel, size: 120)
+                    WheelChart(wheel: viewModel.wheel, size: 120, colors: viewModel.spokeColors)
                     VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                         if viewModel.wheel.hasData {
                             Text("\(Int(viewModel.wheel.alignmentScore))%")
@@ -490,8 +490,12 @@ struct TimeBlockRow: View {
 }
 
 #Preview {
-    TodayView()
-        .environment(AppModel(container: SpokenContainer.previewContainer(), isUsingFallbackStore: false))
+    // One container, shared by the model and the environment. Two calls would
+    // build two separate stores and the preview would render against an empty one.
+    let container = SpokenContainer.previewContainer()
+    return TodayView()
+        .environment(AppModel(container: container, isUsingFallbackStore: false))
         .environment(CalendarService())
-        .modelContainer(SpokenContainer.previewContainer())
+        .environment(NotificationService())
+        .modelContainer(container)
 }

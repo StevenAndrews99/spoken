@@ -22,6 +22,7 @@ final class TodayViewModel {
     private(set) var lowSignalCount: Int = 0
     private(set) var inboxCount: Int = 0
     private(set) var wheel: PersonalWheel = PersonalWheel(spokes: [], trackedEffort: 0)
+    private(set) var spokeColors: [UUID: PaletteToken] = [:]
     private(set) var plan: DailyPlan?
     private(set) var experience: ExperienceProfile = ExperienceProfile(totalExperience: 0)
     private(set) var streak: Int = 0
@@ -99,8 +100,9 @@ final class TodayViewModel {
             .filter { $0.status.isLive }
             .sorted { $0.momentumScore > $1.momentumScore }
 
-        wheel = ProgressService(context: context, calendar: calendar)
-            .personalWheel(in: math.week(containing: now))
+        let progress = ProgressService(context: context, calendar: calendar)
+        wheel = progress.personalWheel(in: math.week(containing: now))
+        spokeColors = progress.spokeColors()
 
         plan = planning.dailyPlan(for: now)
 

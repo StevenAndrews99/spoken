@@ -15,6 +15,7 @@ struct WeeklyReviewView: View {
     @State private var review: WeeklyReview?
     @State private var snapshot = WeeklyReviewSnapshot()
     @State private var wheel = PersonalWheel(spokes: [], trackedEffort: 0)
+    @State private var spokeColors: [UUID: PaletteToken] = [:]
     @State private var trend: SignalRatioTrend?
     @State private var timeByProject: [(name: String, token: PaletteToken, duration: TimeInterval)] = []
     @State private var answers: [ReviewPrompt: String] = [:]
@@ -137,9 +138,9 @@ struct WeeklyReviewView: View {
             SectionHeader(title: "Where it went", subtitle: "Against what you said you wanted")
             Card {
                 VStack(spacing: Theme.Spacing.l) {
-                    WheelChart(wheel: wheel, size: 180)
+                    WheelChart(wheel: wheel, size: 180, colors: spokeColors)
                         .frame(maxWidth: .infinity)
-                    WheelLegend(wheel: wheel)
+                    WheelLegend(wheel: wheel, colors: spokeColors)
                     if let neglected = wheel.mostNeglected {
                         Text("\(neglected.name) got the least of what you intended for it.")
                             .font(Theme.Typography.caption)
@@ -265,6 +266,7 @@ struct WeeklyReviewView: View {
         let progress = ProgressService(context: context)
         let week = DayMath().week(containing: Date())
         wheel = progress.personalWheel(in: week)
+        spokeColors = progress.spokeColors()
         trend = progress.signalRatioTrend()
         timeByProject = progress.timeByProject(in: week)
     }

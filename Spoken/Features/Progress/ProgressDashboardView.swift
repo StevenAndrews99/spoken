@@ -35,6 +35,7 @@ struct ProgressDashboardView: View {
     @State private var ratio = SignalRatio.empty
     @State private var trend: SignalRatioTrend?
     @State private var wheel = PersonalWheel(spokes: [], trackedEffort: 0)
+    @State private var spokeColors: [UUID: PaletteToken] = [:]
     @State private var timeByProject: [(name: String, token: PaletteToken, duration: TimeInterval)] = []
     @State private var experience = ExperienceProfile(totalExperience: 0)
     @State private var streak = Streak.none
@@ -140,7 +141,7 @@ struct ProgressDashboardView: View {
             )
             Card {
                 VStack(spacing: Theme.Spacing.l) {
-                    WheelChart(wheel: wheel, size: 220)
+                    WheelChart(wheel: wheel, size: 220, colors: spokeColors)
                         .frame(maxWidth: .infinity)
                     if wheel.hasData {
                         HStack {
@@ -149,7 +150,7 @@ struct ProgressDashboardView: View {
                                 .foregroundStyle(Theme.Colors.textPrimary)
                             Spacer(minLength: 0)
                         }
-                        WheelLegend(wheel: wheel)
+                        WheelLegend(wheel: wheel, colors: spokeColors)
                         Text("Wedges reaching the dashed ring got the share you intended. This isn't about making them equal.")
                             .font(Theme.Typography.caption)
                             .foregroundStyle(Theme.Colors.textTertiary)
@@ -265,6 +266,7 @@ struct ProgressDashboardView: View {
         ratio = service.signalRatio(in: window)
         trend = service.signalRatioTrend()
         wheel = service.personalWheel(in: window)
+        spokeColors = service.spokeColors()
         timeByProject = service.timeByProject(in: window)
         focusHours = service.focusMinutes(in: window) / 60
         completedCount = service.count(of: .taskCompleted, in: window)

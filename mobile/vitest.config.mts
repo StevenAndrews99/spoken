@@ -1,18 +1,22 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 /**
- * Vitest runs only the domain layer.
+ * Vitest runs the domain layer, the database layer and the services.
  *
- * That layer is pure TypeScript with no React Native imports, so it runs in
- * plain Node with no transform pipeline, no mocks and no simulator. Keeping
- * the include list narrow is deliberate: it stops the runner from wandering
- * into `.tsx` files that need Metro's resolver.
+ * None of those import React Native, so they run in plain Node with no
+ * transform pipeline and no simulator. The include list stays `.ts` only:
+ * `.tsx` needs Metro's resolver, which vitest does not run.
  */
 export default defineConfig({
+  resolve: {
+    // Mirrors the `@/*` path alias in tsconfig.json.
+    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+  },
   test: {
-    include: ['src/domain/**/*.test.ts'],
+    include: ['src/**/*.test.ts'],
     environment: 'node',
-    // Dates are the domain's most error-prone input, so tests pin a timezone
+    // Dates are the most error-prone input here, so tests pin a timezone
     // rather than inheriting whatever the machine happens to use.
     env: { TZ: 'UTC' },
   },

@@ -22,3 +22,12 @@ Package.resolved
 *.mobileprovision
 *.p12
 Secrets.xcconfig
+
+# Expo / React Native
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+mobile/ios/
+mobile/android/
+*.log

@@ -3,7 +3,7 @@ import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Button, Card, Mascot, Row, Txt } from './primitives';
 import { lightHaptic } from './task';
 import { useApp, useTheme } from '@/state/AppProvider';
-import { PALETTE_TOKENS } from '@/design/theme';
+import { ASSIGNABLE_TOKENS } from '@/design/theme';
 import { createArea, createProject, createRole, updateProfile } from '@/db/repositories/catalog';
 import { createGoal } from '@/db/repositories/catalog';
 import { seedSampleData } from '@/services/seedService';
@@ -53,7 +53,7 @@ export function Onboarding() {
         for (const [index, role] of roles.entries()) {
           await createRole(db, {
             name: role,
-            colorToken: PALETTE_TOKENS[index % PALETTE_TOKENS.length],
+            colorToken: ASSIGNABLE_TOKENS[index % ASSIGNABLE_TOKENS.length],
             intendedWeight: 10,
             sortOrder: index,
           });
@@ -61,7 +61,7 @@ export function Onboarding() {
         for (const [index, area] of areas.entries()) {
           await createArea(db, {
             name: area,
-            colorToken: PALETTE_TOKENS[(index + roles.length) % PALETTE_TOKENS.length],
+            colorToken: ASSIGNABLE_TOKENS[(index + roles.length) % ASSIGNABLE_TOKENS.length],
             intendedWeight: 10,
             sortOrder: index,
           });
@@ -71,7 +71,7 @@ export function Onboarding() {
           if (trimmed === '') continue;
           await createProject(db, {
             name: trimmed,
-            colorToken: PALETTE_TOKENS[index % PALETTE_TOKENS.length],
+            colorToken: ASSIGNABLE_TOKENS[index % ASSIGNABLE_TOKENS.length],
             priority: Priority.high,
           });
         }

@@ -1,6 +1,7 @@
 import { SignalBand } from '@/domain/signal/band';
 import { MomentumState } from '@/domain/momentum/momentum';
 import { PurchaseStatus } from '@/domain/purchasing/purchasing';
+import type { CaptureKind } from '@/db/models';
 import type { PaletteToken } from './theme';
 
 /**
@@ -54,5 +55,38 @@ export function purchaseStatusToken(status: PurchaseStatus): PaletteToken {
     case PurchaseStatus.purchased: return 'sage';
     case PurchaseStatus.canceled: return 'slate';
     default: return 'slate';
+  }
+}
+
+/**
+ * The colour each kind of captured thing wears.
+ *
+ * One mapping used by both the capture sheet and the inbox, so an item that
+ * was green when it went in is still green when it comes out. Two lists that
+ * happen to agree today will not agree for long.
+ */
+export function captureKindToken(kind: CaptureKind): PaletteToken {
+  switch (kind) {
+    case 'task': return 'blue';
+    case 'project': return 'sage';
+    case 'goal': return 'lavender';
+    case 'purchase': return 'peach';
+    case 'idea': return 'yellow';
+    case 'note': return 'clay';
+    case 'unsorted': return 'slate';
+    default: return 'slate';
+  }
+}
+
+export function captureKindLabel(kind: CaptureKind): string {
+  switch (kind) {
+    case 'task': return 'Task';
+    case 'project': return 'Project';
+    case 'goal': return 'Goal';
+    case 'purchase': return 'Purchase';
+    case 'idea': return 'Idea';
+    case 'note': return 'Note';
+    case 'unsorted': return 'Unsorted';
+    default: return 'Unsorted';
   }
 }

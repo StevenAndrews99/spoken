@@ -110,7 +110,7 @@ export default function TodayScreen() {
             <EmptyState
               title="Nothing pressing"
               message="No high-signal work is waiting. That's a fine place to be — or add something you've been meaning to move forward."
-              actionLabel="Capture something"
+              actionLabel="Capture Something"
               onAction={() => router.push('/capture')}
             />
           </Card>
@@ -217,7 +217,7 @@ export default function TodayScreen() {
         </Card>
       </View>
 
-      <Button label="Capture something" onPress={() => router.push('/capture')} prominent />
+      <Button label="Capture Something" onPress={() => router.push('/capture')} prominent />
     </Screen>
   );
 }

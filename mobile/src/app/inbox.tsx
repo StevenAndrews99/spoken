@@ -1,51 +1,64 @@
 import React, { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { Stack } from 'expo-router';
-import { Button, Card, EmptyState, Row, Screen, SectionHeader, Txt } from '@/ui/primitives';
+import { Button, Card, Chip, EmptyState, Row, Screen, SectionHeader, Txt } from '@/ui/primitives';
 import { lightHaptic } from '@/ui/task';
 import { useApp, useQuery, useTheme } from '@/state/AppProvider';
+import { captureKindLabel, captureKindToken } from '@/design/signal';
 import * as Format from '@/design/format';
-import type { SqlDatabase } from '@/db/adapter';
 import {
   deleteCapture, markCaptureProcessed, unprocessedCaptures,
 } from '@/db/repositories/planning';
 import { createGoal, createProject } from '@/db/repositories/catalog';
 import { createPurchase } from '@/db/repositories/purchases';
-import type { Capture } from '@/db/models';
-import { addTask, moveToSomeday } from '@/services/taskService';
+import type { Capture, CaptureKind } from '@/db/models';
+import { addTask } from '@/services/taskService';
+
+/**
+ * The kinds a capture can actually become.
+ *
+ * `idea` and `note` are deliberately absent: there is nowhere for them to go
+ * yet, so a capture marked as either still gets the full chooser rather than a
+ * button that quietly turns it into something else.
+ */
+const DESTINATIONS = ['task', 'project', 'goal', 'purchase'] as const;
+type Destination = (typeof DESTINATIONS)[number];
+
+function destinationFor(kind: CaptureKind): Destination | null {
+  return (DESTINATIONS as readonly string[]).includes(kind) ? (kind as Destination) : null;
+}
 
 /**
  * Where captured thoughts get decided on.
  *
- * Each item offers the decision right there: make it something, park it, or
- * let it go. None of it is required to clear the inbox.
+ * An item captured as a task already knows what it is, so it is not asked
+ * again — it shows one action and gets out of the way. Only genuinely
+ * unsorted items get the full set of choices.
  */
 export default function InboxScreen() {
   const theme = useTheme();
   const { db, refresh } = useApp();
+  const [reconsidering, setReconsidering] = useState<string[]>([]);
 
   const { data, reload } = useQuery<Capture[]>(
     (database) => unprocessedCaptures(database), [],
   );
 
-  async function convert(capture: Capture, into: 'task' | 'project' | 'goal' | 'purchase' | 'someday') {
+  async function convert(capture: Capture, into: Destination) {
     if (!db) return;
 
-    if (into === 'task' || into === 'someday') {
-      const task = await addTask(db, { title: capture.text, status: 'active' });
-      if (into === 'someday') await moveToSomeday(db, task.id);
-      await markCaptureProcessed(db, capture.id, 'task', task.id);
+    let resultId: string;
+    if (into === 'task') {
+      resultId = (await addTask(db, { title: capture.text, status: 'active' })).id;
     } else if (into === 'project') {
-      const id = await createProject(db, { name: capture.text });
-      await markCaptureProcessed(db, capture.id, 'project', id);
+      resultId = await createProject(db, { name: capture.text });
     } else if (into === 'goal') {
-      const id = await createGoal(db, { title: capture.text });
-      await markCaptureProcessed(db, capture.id, 'goal', id);
+      resultId = await createGoal(db, { title: capture.text });
     } else {
-      const id = await createPurchase(db, { name: capture.text });
-      await markCaptureProcessed(db, capture.id, 'purchase', id);
+      resultId = await createPurchase(db, { name: capture.text });
     }
 
+    await markCaptureProcessed(db, capture.id, into, resultId);
     lightHaptic();
     refresh();
     reload();
@@ -54,6 +67,7 @@ export default function InboxScreen() {
   async function discard(capture: Capture) {
     if (!db) return;
     await deleteCapture(db, capture.id);
+    lightHaptic();
     refresh();
     reload();
   }
@@ -73,20 +87,61 @@ export default function InboxScreen() {
               title={`${data.length} to sort`}
               subtitle="Decide what each one actually is"
             />
-            {data.map((capture) => (
-              <Card key={capture.id}>
-                <Txt variant="body">{capture.text}</Txt>
-                <Txt variant="caption" tone="tertiary">{Format.relativeDay(capture.createdAt)}</Txt>
-                <Row gap={theme.spacing.s} style={{ flexWrap: 'wrap' }}>
-                  <Button label="Task" onPress={() => void convert(capture, 'task')} token="blue" />
-                  <Button label="Project" onPress={() => void convert(capture, 'project')} token="sage" />
-                  <Button label="Goal" onPress={() => void convert(capture, 'goal')} token="lavender" />
-                  <Button label="Purchase" onPress={() => void convert(capture, 'purchase')} token="peach" />
-                  <Button label="Someday" onPress={() => void convert(capture, 'someday')} token="slate" />
-                  <Button label="Delete" onPress={() => void discard(capture)} token="slate" />
-                </Row>
-              </Card>
-            ))}
+            {data.map((capture) => {
+              const destination = destinationFor(capture.kind);
+              const showChooser = destination == null || reconsidering.includes(capture.id);
+
+              return (
+                <Card key={capture.id}>
+                  <Row align="flex-start" gap={theme.spacing.s}>
+                    <Txt variant="body" style={{ flex: 1 }}>{capture.text}</Txt>
+                    {capture.kind !== 'unsorted' ? (
+                      <Chip
+                        label={captureKindLabel(capture.kind)}
+                        token={captureKindToken(capture.kind)}
+                      />
+                    ) : null}
+                  </Row>
+
+                  <Txt variant="caption" tone="tertiary">
+                    {Format.relativeDay(capture.createdAt)}
+                  </Txt>
+
+                  <Row gap={theme.spacing.s} style={{ flexWrap: 'wrap' }}>
+                    {showChooser ? (
+                      DESTINATIONS.map((option) => (
+                        <Button
+                          key={option}
+                          label={captureKindLabel(option)}
+                          token={captureKindToken(option)}
+                          prominent={option === destination}
+                          onPress={() => void convert(capture, option)}
+                        />
+                      ))
+                    ) : (
+                      <>
+                        <Button
+                          label={`Add as ${captureKindLabel(destination).toLowerCase()}`}
+                          token={captureKindToken(destination)}
+                          prominent
+                          onPress={() => void convert(capture, destination)}
+                        />
+                        {/* An escape hatch, not a prompt: you already said what
+                            this was, so changing your mind takes one extra tap. */}
+                        <Button
+                          label="Change"
+                          token="slate"
+                          onPress={() =>
+                            setReconsidering((current) => [...current, capture.id])
+                          }
+                        />
+                      </>
+                    )}
+                    <Button label="Delete" token="red" onPress={() => void discard(capture)} />
+                  </Row>
+                </Card>
+              );
+            })}
           </>
         )}
       </Screen>

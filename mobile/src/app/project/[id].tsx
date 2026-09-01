@@ -126,7 +126,7 @@ export default function ProjectScreen() {
               <EmptyState
                 title="No tasks yet"
                 message="What's the next action that would move this forward?"
-                actionLabel="Capture something"
+                actionLabel="Capture Something"
                 onAction={() => router.push('/capture')}
               />
             </Card>

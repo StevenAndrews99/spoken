@@ -4,17 +4,11 @@ import { useRouter } from 'expo-router';
 import { Button, Card, Row, Screen, Txt } from '@/ui/primitives';
 import { lightHaptic } from '@/ui/task';
 import { useApp, useTheme } from '@/state/AppProvider';
+import { captureKindLabel, captureKindToken } from '@/design/signal';
 import { createCapture } from '@/db/repositories/planning';
 import type { CaptureKind } from '@/db/models';
 
-const KINDS: { value: CaptureKind; label: string }[] = [
-  { value: 'unsorted', label: 'Unsorted' },
-  { value: 'task', label: 'Task' },
-  { value: 'idea', label: 'Idea' },
-  { value: 'goal', label: 'Goal' },
-  { value: 'project', label: 'Project' },
-  { value: 'purchase', label: 'Purchase' },
-];
+const KINDS: CaptureKind[] = ['unsorted', 'task', 'idea', 'goal', 'project', 'purchase'];
 
 /**
  * Universal capture. One field, one button, no decisions.
@@ -69,11 +63,14 @@ export default function CaptureScreen() {
       <Row gap={theme.spacing.s} style={{ flexWrap: 'wrap' }}>
         {KINDS.map((option) => (
           <Button
-            key={option.value}
-            label={option.label}
-            onPress={() => setKind(option.value)}
-            token={kind === option.value ? 'blue' : 'slate'}
-            prominent={kind === option.value}
+            key={option}
+            label={captureKindLabel(option)}
+            onPress={() => setKind(option)}
+            // Each kind always wears its own colour, so the palette is legible
+            // at a glance and matches how the same item appears in the inbox.
+            // Selection is shown by filling it in, not by changing the hue.
+            token={captureKindToken(option)}
+            prominent={kind === option}
           />
         ))}
       </Row>

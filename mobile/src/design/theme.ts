@@ -9,11 +9,21 @@ export type ColorScheme = 'light' | 'dark';
 
 export type PaletteToken =
   | 'blue' | 'lavender' | 'sage' | 'peach' | 'yellow'
-  | 'rose' | 'clay' | 'mint' | 'slate' | 'sand';
+  | 'rose' | 'clay' | 'mint' | 'slate' | 'sand' | 'red';
 
 export const PALETTE_TOKENS: readonly PaletteToken[] = [
-  'blue', 'lavender', 'sage', 'peach', 'yellow', 'rose', 'clay', 'mint', 'slate', 'sand',
+  'blue', 'lavender', 'sage', 'peach', 'yellow', 'rose', 'clay', 'mint', 'slate', 'sand', 'red',
 ];
+
+/**
+ * Tokens offered when the app picks a colour for a role, area or project.
+ *
+ * `red` is excluded on purpose: it means "destructive" everywhere else in the
+ * app, and a role that happens to be red would undercut that.
+ */
+export const ASSIGNABLE_TOKENS: readonly PaletteToken[] = PALETTE_TOKENS.filter(
+  (token) => token !== 'red',
+);
 
 interface Pair {
   light: string;
@@ -32,6 +42,8 @@ const PALETTE: Record<PaletteToken, Pair> = {
   mint: { light: '#6FBFA8', dark: '#8CD0BC' },
   slate: { light: '#7E8896', dark: '#98A2AF' },
   sand: { light: '#BFA47C', dark: '#D6C2A4' },
+  // Muted rather than alarming, but unmistakably a warning colour.
+  red: { light: '#CC6A5B', dark: '#E08D7D' },
 };
 
 /** A quiet tint for chip and card backgrounds. */
@@ -46,6 +58,7 @@ const PALETTE_SOFT: Record<PaletteToken, Pair> = {
   mint: { light: '#E6F4F0', dark: '#1F302B' },
   slate: { light: '#EDEFF2', dark: '#272A2F' },
   sand: { light: '#F6F0E5', dark: '#302A20' },
+  red: { light: '#FAE9E5', dark: '#3A2520' },
 };
 
 const SURFACES = {

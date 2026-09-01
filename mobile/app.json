@@ -40,15 +40,10 @@
           "imageWidth": 76
         }
       ],
-      "expo-sqlite",
-      "expo-font",
-      "expo-image",
-      "expo-status-bar",
-      "expo-web-browser"
+      "expo-sqlite"
     ],
     "experiments": {
-      "typedRoutes": true,
-      "reactCompiler": true
+      "typedRoutes": true
     },
     "description": "A personal operating system built around the difference between signal and noise."
   }

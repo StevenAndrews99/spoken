@@ -90,35 +90,52 @@ mobile/src/design/    Tokens: colour, spacing, type, formatting.
 ## "Project is incompatible with this version of Expo Go"
 
 This means the project's Expo SDK is **newer** than the Expo Go on your phone.
-It is not a problem with your device or your install.
+It is not a problem with your device or your install, and reinstalling Expo Go
+will not fix it.
 
-The cause is a release lag: a new Expo SDK appears on npm days or weeks before
-the matching Expo Go clears App Review, so `create-expo-app@latest` can produce
-a project no released Expo Go can open yet.
+The cause is a release lag: a new Expo SDK appears on npm well before the
+matching Expo Go clears App Review, so `create-expo-app@latest` happily
+produces a project that no released Expo Go can open.
 
-The project targets **SDK 56**, which is what the App Store build of Expo Go
-supports. If you ever see this error again:
+This project targets **SDK 54**, which is what the App Store build of Expo Go
+supports.
 
-1. Open Expo Go on the phone and note its version (on the profile/settings tab).
-2. Compare against the SDK-to-client mapping:
+### Checking, rather than guessing
 
-   ```bash
-   curl -s https://api.expo.dev/v2/versions/latest \
-     | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const v=JSON.parse(d).data;for(const [k,s] of Object.entries(v.sdkVersions))console.log('SDK',k,'needs Expo Go',s.iosClientVersion);});"
-   ```
+The authoritative answer is the App Store's own record. Expo Go's version number
+tracks the SDK it supports, so this one command tells you which SDK to target:
 
-3. Pin the project to the newest SDK your Expo Go supports:
+```bash
+curl -s "https://itunes.apple.com/lookup?bundleId=host.exp.Exponent&country=us" \
+  | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const a=JSON.parse(d).results[0];console.log('Expo Go on the App Store:',a.version,'-> target SDK',a.version.split('.')[0]);});"
+```
 
-   ```bash
-   npm pkg set dependencies.expo="~56.0.21"   # or whichever version
-   npm install
-   npx expo install --fix                      # realign every other package
-   npm run verify                              # confirm nothing broke
-   ```
+The npm registry and Expo's own versions API both list SDKs that Expo Go cannot
+yet run, so neither is a safe source for this. Only the App Store knows what is
+actually installable.
 
-Always run `npx expo install --fix` after changing the SDK. Setting the `expo`
-version alone leaves React Native, React and every Expo module on their old
-versions, which fails in confusing ways.
+### Changing the SDK
+
+```bash
+cd mobile
+npm pkg set dependencies.expo="~54.0.37"   # the version you need
+rm -rf node_modules package-lock.json      # mixed SDKs cause ERESOLVE conflicts
+npm install
+npx expo install --check                   # lists every package that is now wrong
+```
+
+Then set each package `--check` names to its expected version in `package.json`
+and reinstall. Pinning `expo` alone leaves React Native, React and every Expo
+module stranded on the old SDK, which fails in confusing ways much later.
+
+Two things that bite here:
+
+- **`app.json` plugins outlive their packages.** `expo install --fix` adds
+  plugin entries; if you later remove a package the build fails with
+  `Failed to resolve plugin for module`. Keep the `plugins` list to packages you
+  actually have.
+- **Always finish with `npm run verify`.** A downgrade that typechecks can still
+  fail to bundle.
 
 ## Known limits of Expo Go
 

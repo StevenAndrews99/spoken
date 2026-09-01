@@ -26,6 +26,10 @@ npx expo start     # then scan the QR code with your iPhone camera
 npm run verify     # typecheck + tests + bundle
 ```
 
+The project targets **Expo SDK 54**, which is what the App Store build of Expo
+Go supports. Newer SDKs exist on npm but their Expo Go clients have not shipped;
+`docs/RUNNING.md` explains how to check and how to move SDK safely.
+
 ## What is built
 
 - [x] Onboarding, skippable at every step, with an option to explore with sample data

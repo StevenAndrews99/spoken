@@ -15,38 +15,51 @@ the difference it made.
 ## Layout
 
 ```
-SpokenKit/          Pure Swift domain layer — Foundation only. Compiled, 89 tests.
-Spoken/             The iOS app: SwiftData models, services, design system, features.
-Spoken.xcodeproj/   One app target, iOS 17+, Swift 6.
-Tools/              Project-file and syntax verification.
-docs/               Architecture and roadmap.
+mobile/             The app. React Native + Expo, runs in Expo Go. 111 tests.
+  src/domain/       Pure TypeScript logic — no React, no database, no I/O.
+  src/db/           SQLite schema, repositories, mappers.
+  src/services/     Orchestration between the two.
+  src/app/          Screens (expo-router).
+  src/ui/           Components.
+  src/design/       Tokens and formatting.
+
+SpokenKit/          The original Swift domain layer. 89 tests. Reference.
+Spoken/             The original SwiftUI app. Reference.
+Spoken.xcodeproj/
+Tools/              Verification for the Swift side.
+docs/               Architecture, roadmap, running instructions.
 ```
 
-`SpokenKit` holds everything that decides what matters — the Signal Engine,
-momentum, gamification, the signal ratio, the Personal Wheel, capacity, money
-and recurrence. It knows nothing about SwiftUI, SwiftData or iOS, which is what
-makes it testable in isolation and portable to a future backend.
+The domain layer holds everything that decides what matters — the Signal
+Engine, momentum, gamification, the signal ratio, the Personal Wheel, capacity,
+money and recurrence. It knows nothing about React, SQLite or iOS, which is what
+makes it testable in isolation and portable.
 
-## Getting started
+It exists twice, in Swift and TypeScript, and the TypeScript port carries all 89
+of the Swift tests. That is not duplication for its own sake: the Swift version
+is where the engines were designed under test, and its suite is the
+specification the port was checked against.
+
+## Running it on your phone
 
 ```bash
-open Spoken.xcodeproj            # Xcode 16+, iOS 17 deployment target
-swift test --package-path SpokenKit
+cd mobile
+npm install
+npx expo start        # scan the QR code with your iPhone camera
 ```
 
-Verification that runs anywhere, including Linux CI:
+Full instructions, including the sample data and what Expo Go can and cannot
+do, are in [docs/RUNNING.md](docs/RUNNING.md).
+
+## Verifying
 
 ```bash
-Tools/validate-pbxproj.py        # structural check of project.pbxproj
-Tools/check-swift-syntax.sh      # parse-checks every app source file
+cd mobile && npm run verify
 ```
 
-## Status
-
-The domain layer is compiled and tested. **The app target has not yet been
-compiled** — it was written on Linux, so expect ordinary type errors on the
-first Xcode build. See [docs/ROADMAP.md](docs/ROADMAP.md) for the full picture
-and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design decisions.
+Typechecks the whole app, runs 111 tests, and produces a real Metro bundle —
+the same build Expo Go loads, so a broken import fails on your machine rather
+than as a red screen on the device.
 
 ## Principles
 

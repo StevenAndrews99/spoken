@@ -1,0 +1,88 @@
+# Running Spoken on your iPhone
+
+## What you need
+
+- **Expo Go** from the App Store on your iPhone.
+- Node 20 or later on your Mac.
+- Your phone and your Mac on the same Wi-Fi network.
+
+## Start it
+
+```bash
+cd mobile
+npm install          # first time only
+npx expo start
+```
+
+Then point your iPhone's **Camera** app at the QR code in the terminal and tap
+the notification. Expo Go opens the app.
+
+Edit any file under `mobile/src` and the phone reloads in about a second. Shake
+the phone for the developer menu.
+
+If the QR code will not connect — a corporate network, a VPN, or the two
+devices on different subnets — run `npx expo start --tunnel` instead. It routes
+through Expo's relay, which is slower but works from anywhere.
+
+## First launch
+
+Onboarding asks five short questions, all skippable. If you would rather see
+the app with something in it, tap **Skip and explore with sample data** — that
+loads a realistic set of projects, goals, tasks, purchases and two weeks of
+history, so every screen has something to show. You can also load it later from
+**More › Load sample data**.
+
+Sample data is added alongside anything you already have, never instead of it.
+
+## Verifying a change
+
+```bash
+cd mobile
+npm run verify       # typecheck, 111 tests, and a full Metro bundle
+```
+
+The bundle check is the one that matters most before you reach for your phone:
+it runs the same Metro build Expo Go does, so a broken import fails on your Mac
+in a few seconds rather than as a red screen on the device.
+
+Individually:
+
+```bash
+npm run typecheck    # tsc over the whole app
+npm run test         # domain, database and service tests
+npm run bundle:check # metro bundle for iOS
+```
+
+## Where things live
+
+```
+mobile/src/domain/    Pure logic: the Signal Engine, momentum, XP, the wheel,
+                      money, recurrence. No React, no database, no I/O.
+mobile/src/db/        SQLite schema, repositories and row mappers.
+mobile/src/services/  Orchestration: the sequences a screen shouldn't own.
+mobile/src/app/       Screens (expo-router file-based routing).
+mobile/src/ui/        Reusable components.
+mobile/src/design/    Tokens: colour, spacing, type, formatting.
+```
+
+## Known limits of Expo Go
+
+Expo Go runs a fixed set of native modules, so a few things behave differently
+than they would in a standalone build:
+
+- **Push notifications do not work in Expo Go.** Local, scheduled reminders do.
+- **Calendar access** uses Expo Go's own permission strings rather than
+  Spoken's, so the iOS prompt says "Expo Go" instead of "Spoken".
+- The app identifier is Expo Go's, so data does not carry over to a standalone
+  build later.
+
+None of these affect judging the product. When you outgrow them, `npx expo run:ios`
+builds a real standalone app on your Mac with Spoken's own identity and
+permission strings.
+
+## The native SwiftUI app
+
+`Spoken.xcodeproj` and `SpokenKit/` are the original native implementation. They
+stay in the repository as reference — the Swift domain layer is where the
+engines were designed and tested first, and its 89 tests are the specification
+the TypeScript port was checked against. Nothing in the Expo app depends on it.

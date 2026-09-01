@@ -2,96 +2,99 @@
 
 ## Where this stands
 
-**The `SpokenKit` domain layer is compiled and tested.** 89 tests pass against
-Swift 6.0.3. That covers the Signal Engine, Today's Signal selection, momentum,
-experience and levels, streaks, the signal ratio, the Personal Wheel, capacity
-arithmetic, money and recurrence.
+The product is now a **React Native + Expo app** (`mobile/`), which runs in
+Expo Go on a phone. The original SwiftUI implementation stays in the repository
+as reference.
 
-**The app target has never been compiled.** It was written on Linux, where
-SwiftUI, SwiftData and EventKit do not exist. Every one of its 62 source files
-passes `swiftc -parse`, so there are no syntax errors, and the project file is
-structurally validated — but *type* errors are still likely on the first real
-build. Expect an hour or two of ordinary compiler fixes in Xcode. Nothing about
-the architecture depends on that shaking out a particular way.
+**The Expo app is verified end to end on CI-style checks.** `npm run verify`
+typechecks every file, runs 111 tests, and produces a real Metro bundle — the
+same build Expo Go loads. What it cannot check is how it *looks and feels* on a
+device; that part needs your phone.
 
-First run on macOS:
+Test coverage breaks down as:
+
+| Area | Tests | What is actually exercised |
+| --- | --- | --- |
+| Domain | 90 | The Signal Engine, Today's Signal, momentum, XP, streaks, signal ratio, the wheel, capacity, money, recurrence |
+| Database | 7 | The real schema and its delete rules, against SQLite |
+| Services | 14 | Task completion end to end, plus sample-data seeding |
 
 ```bash
-open Spoken.xcodeproj      # Xcode 16 or later, iOS 17 deployment target
-swift test --package-path SpokenKit
-Tools/validate-pbxproj.py
-Tools/check-swift-syntax.sh
+cd mobile
+npm install
+npx expo start     # then scan the QR code with your iPhone camera
+npm run verify     # typecheck + tests + bundle
 ```
 
-## Build stages
+## What is built
 
-| Stage | Scope | Status |
-| --- | --- | --- |
-| 1 | Architecture, models, sample data, design system, navigation | Done |
-| 2 | Home, Inbox, Tasks, Roles, Life Areas, Projects, Goals | Done |
-| 3 | Signal Engine, Today's Signal, momentum, relationships | Done |
-| 4 | Daily planning, weekly planning, weekly review | Done |
-| 5 | Purchase lists, cost calculations, project financials | Done |
-| 6 | Calendar, time blocking, notifications | Done |
-| 7 | Progress, Personal Wheel, gamification, XP, achievements | Done |
-| 8 | Persistence, sync architecture, settings, search, polish, testing, accessibility | Partial |
-| 9 | Production-quality beta | Not started |
-
-## MVP checklist
-
-Built:
-
-- [x] Onboarding, skippable at every step
-- [x] Roles and life areas, with intended attention weights
+- [x] Onboarding, skippable at every step, with an option to explore with sample data
+- [x] Roles and life areas with intended attention weights
 - [x] Projects with dashboards, momentum, milestones, KPIs and costs
-- [x] Goals with a "why", measured against numbers, KPIs, milestones or tasks
+- [x] Goals with a "why", measured against numbers, KPIs or tasks
 - [x] Tasks with dependencies, recurrence, subtasks and progressive disclosure
 - [x] Universal capture and an inbox that turns captures into anything
 - [x] Signal scores, with the engine's working shown and overridable
 - [x] Today's Signal, sized against the hours actually free
-- [x] Noise Filter
-- [x] Daily planning, weekly planning, weekly review
-- [x] KPI tracking with measurement history and sparklines
-- [x] Purchase lists, project carts, general list, aggregate costs
-- [x] Calendar viewing, time blocking, conflict warnings
-- [x] Local notifications, off by default apart from planning prompts
-- [x] Progress analytics, Signal Ratio, Personal Wheel
+- [x] The Noise Filter
+- [x] Daily planning, guided weekly planning, weekly review
+- [x] Purchase and subscription costs, per project and in aggregate
+- [x] Progress analytics, Signal Ratio, the Personal Wheel
 - [x] XP, levels, achievements, rest-protecting streaks
-- [x] Local persistence, dark mode, global search
+- [x] Local SQLite persistence, dark mode
 
-Remaining before a beta:
+## What is not built yet
 
-- [ ] Build and fix type errors in Xcode *(the one blocking item)*
-- [ ] Real app icon; replace the placeholder bundle identifier
-- [ ] Enable CloudKit sync (schema is already compatible)
-- [ ] UI tests for capture, complete, plan and review
-- [ ] A VoiceOver pass on the wheel and the day grid on a real device
-- [ ] Localisation extraction — strings are inline today
-- [ ] Undo for destructive actions
-- [ ] An `xcodebuild` CI job on macOS
+The next things worth doing, roughly in order:
+
+- [ ] **Calendar** — `expo-calendar` is installed but not yet wired in. The
+      capacity arithmetic already accepts external busy blocks; it currently
+      receives an empty list, so free time is estimated from working hours
+      alone.
+- [ ] **Notifications** — `expo-notifications` is installed but no reminders are
+      scheduled yet. Note that Expo Go supports local notifications only.
+- [ ] **Focus sessions** — the schema and XP award exist; the timer screen does not.
+- [ ] **Time blocking UI** — `time_blocks` is in the schema and read by the
+      capacity planner, but nothing creates one yet.
+- [ ] Editing projects, goals, roles, areas and purchases in the app (they can
+      be created, and sample data covers them, but there are no edit forms).
+- [ ] Global search across entities.
+- [ ] Tuning the signal weights from Settings.
+- [ ] Undo for destructive actions.
+- [ ] A real app icon and a non-placeholder bundle identifier.
 
 ## Deliberately deferred
 
-Per the brief, none of these block the MVP: direct Google Calendar APIs, any AI
-feature, a cross-platform backend, social or team features, price scraping,
-widgets, Live Activities, App Intents and Siri, a Mac app.
+Per the original brief, none of these block a usable app: AI features, a
+cross-platform backend, social or team features, price scraping, widgets, Live
+Activities, App Intents and Siri, a Mac app.
 
-The seams for them are in place. Widgets and App Intents need `TaskService` and
-`SignalService`, both of which already work without a view. A smarter scorer
-implements `SignalScoring`. A different backend replaces the SwiftData
-repositories without touching `SpokenKit`.
+The seams are in place. A smarter scorer implements the same interface a
+`SignalEngine` does. A server-backed store replaces the repositories without
+touching `src/domain`.
 
 ## Known gaps worth naming
 
-- **Sample data is development-only.** `SampleData.seed` is called from
-  previews. It must never run against a real user's store.
-- **The signal cache refreshes at launch and at day rollover.** A device left
-  open across midnight re-derives on the next foreground, which is correct but
-  means scores can be a few hours stale in a session that never backgrounds.
-- **Momentum reads the activity trail on every project dashboard open.** Fine
-  for one person's data; if a project ever accumulates tens of thousands of
-  records, that fetch wants a date-bounded index.
-- **Search matches in memory** across eight entity types. Correct and fast for a
-  single user; it would need `#Predicate`-backed queries at a much larger scale.
-- **Strings are inline rather than localised.** `SWIFT_EMIT_LOC_STRINGS` is on,
-  so extraction is mechanical when it is wanted.
+- **Sample data is additive.** It is added alongside whatever is already there,
+  never instead of it, and it is never seeded automatically.
+- **The signal cache refreshes at launch.** Scores depend on the date, so the
+  app re-derives them on start. A session left open across midnight will hold
+  slightly stale scores until it is reopened.
+- **Reads are unmemoised.** Screens reload their whole query on focus. That is
+  fast for one person's data and much easier to reason about than a cache; it
+  would need revisiting at a far larger scale.
+- **Strings are inline rather than localised.**
+- **No component tests.** Domain, database and service logic are covered; the
+  screens are checked by typecheck and the bundle only.
+
+## The native SwiftUI implementation
+
+`Spoken/`, `SpokenKit/` and `Spoken.xcodeproj` remain in the repository. The
+Swift domain layer is where the engines were designed and tested first, and its
+89 tests are the specification the TypeScript port was verified against — every
+one of them was carried over and passes.
+
+The SwiftUI app itself was never compiled; it was written on Linux, where the
+Apple frameworks do not exist. It passes `swiftc -parse` and its project file is
+structurally validated, but expect type errors on a first Xcode build. Treat it
+as a reference design rather than a working app.

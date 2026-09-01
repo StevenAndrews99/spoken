@@ -1,6 +1,6 @@
-import React, { useCallback } from 'react';
+import React from 'react';
 import { Pressable, View } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { Button, Card, EmptyState, MascotMessage, Row, Screen, SectionHeader, StatTile, Txt } from '@/ui/primitives';
 import { MomentumBadge, SignalBadge, WheelChart } from '@/ui/signal';
 import { Checkbox, completionHaptic, lightHaptic } from '@/ui/task';
@@ -51,13 +51,12 @@ export default function TodayScreen() {
   const theme = useTheme();
   const { profile, refresh, celebrate } = useApp();
 
-  const { data, reload } = useQuery<TodayData>(
+  const { data } = useQuery<TodayData>(
     async (db) => loadToday(db, profile?.workingDayStartHour ?? 9, profile?.workingDayEndHour ?? 18, profile?.weekStartsOn ?? 1),
     EMPTY,
     [profile?.workingDayStartHour, profile?.workingDayEndHour],
   );
 
-  useFocusEffect(useCallback(() => { reload(); }, [reload]));
 
   const { db } = useApp();
 

@@ -1,6 +1,6 @@
-import React, { useCallback } from 'react';
+import React from 'react';
 import { Pressable, View } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { Card, Row, Screen, SectionHeader, Txt } from '@/ui/primitives';
 import { useApp, useQuery, useTheme } from '@/state/AppProvider';
 import type { PaletteToken } from '@/design/theme';
@@ -32,13 +32,12 @@ export default function PlanScreen() {
   const theme = useTheme();
   const { profile } = useApp();
 
-  const { data, reload } = useQuery<PlanData>(
+  const { data } = useQuery<PlanData>(
     (db) => loadPlan(db, profile?.weekStartsOn ?? 1),
     EMPTY,
     [profile?.weekStartsOn],
   );
 
-  useFocusEffect(useCallback(() => { reload(); }, [reload]));
 
   return (
     <Screen>

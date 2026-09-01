@@ -1,6 +1,6 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { TextInput, View } from 'react-native';
-import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Button, Card, Divider, Row, Screen, SectionHeader, Txt } from '@/ui/primitives';
 import { SignalBadge } from '@/ui/signal';
 import { Checkbox, completionHaptic, lightHaptic } from '@/ui/task';
@@ -47,7 +47,6 @@ export default function TaskDetailScreen() {
   const { data, reload } = useQuery<Data>(
     (database) => loadTask(database, id), { task: null, subtasks: [], blockers: [], score: null }, [id],
   );
-  useFocusEffect(useCallback(() => { reload(); }, [reload]));
 
   const task = data.task;
   if (!task) {

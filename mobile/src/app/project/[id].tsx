@@ -1,6 +1,6 @@
-import React, { useCallback } from 'react';
+import React from 'react';
 import { Pressable, View } from 'react-native';
-import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Card, EmptyState, ProgressBar, Row, Screen, SectionHeader, Txt } from '@/ui/primitives';
 import { MomentumBadge, ProgressRing } from '@/ui/signal';
 import { TaskRow, completionHaptic } from '@/ui/task';
@@ -49,7 +49,6 @@ export default function ProjectScreen() {
   const { db, refresh } = useApp();
 
   const { data, reload } = useQuery<Data>((database) => loadProject(database, id), EMPTY, [id]);
-  useFocusEffect(useCallback(() => { reload(); }, [reload]));
 
   const project = data.project;
   if (!project) {

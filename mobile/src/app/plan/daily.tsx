@@ -1,6 +1,6 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { TextInput, View } from 'react-native';
-import { Stack, useFocusEffect, useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { Button, Card, Row, Screen, SectionHeader, Txt } from '@/ui/primitives';
 import { SignalBadge } from '@/ui/signal';
 import { lightHaptic } from '@/ui/task';

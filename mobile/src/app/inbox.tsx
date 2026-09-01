@@ -1,6 +1,6 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { Stack, useFocusEffect } from 'expo-router';
+import { Stack } from 'expo-router';
 import { Button, Card, EmptyState, Row, Screen, SectionHeader, Txt } from '@/ui/primitives';
 import { lightHaptic } from '@/ui/task';
 import { useApp, useQuery, useTheme } from '@/state/AppProvider';
@@ -27,7 +27,6 @@ export default function InboxScreen() {
   const { data, reload } = useQuery<Capture[]>(
     (database) => unprocessedCaptures(database), [],
   );
-  useFocusEffect(useCallback(() => { reload(); }, [reload]));
 
   async function convert(capture: Capture, into: 'task' | 'project' | 'goal' | 'purchase' | 'someday') {
     if (!db) return;

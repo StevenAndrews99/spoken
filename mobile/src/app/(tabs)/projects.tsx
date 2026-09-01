@@ -1,6 +1,6 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { Button, Card, EmptyState, ProgressBar, Row, Screen, SectionHeader, Txt } from '@/ui/primitives';
 import { MomentumBadge, ProgressRing } from '@/ui/signal';
 import { useQuery, useTheme } from '@/state/AppProvider';
@@ -27,8 +27,7 @@ export default function ProjectsScreen() {
   const theme = useTheme();
   const [segment, setSegment] = useState<'projects' | 'goals'>('projects');
 
-  const { data, reload } = useQuery<Data>(loadData, { projects: [], goals: [], tasks: [] });
-  useFocusEffect(useCallback(() => { reload(); }, [reload]));
+  const { data } = useQuery<Data>(loadData, { projects: [], goals: [], tasks: [] });
 
   const projects = data.projects.filter((project) => projectStatusIsOpen(project.status));
   const goals = data.goals.filter((goal) => goalStatusIsOpen(goal.status));

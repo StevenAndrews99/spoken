@@ -1,6 +1,6 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { Alert, Pressable, Switch, View } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { Button, Card, Divider, Row, Screen, SectionHeader, Txt } from '@/ui/primitives';
 import { useApp, useQuery, useTheme } from '@/state/AppProvider';
 import { asToken } from '@/design/theme';
@@ -29,7 +29,6 @@ export default function MoreScreen() {
   const { data, reload } = useQuery<Data>(loadMore, {
     roles: [], areas: [], finance: EMPTY_SUMMARY, purchaseCount: 0,
   });
-  useFocusEffect(useCallback(() => { reload(); }, [reload]));
 
   async function loadSample() {
     if (!db) return;

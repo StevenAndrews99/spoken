@@ -2,6 +2,7 @@ import React, {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
 } from 'react';
 import { useColorScheme } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import type { SqlDatabase } from '@/db/adapter';
 import { openDatabase } from '@/db/expoDatabase';
 import { ensureProfile } from '@/db/repositories/catalog';
@@ -111,15 +112,28 @@ export function useTheme(): Theme {
 }
 
 /**
- * Loads data for a screen, reloading whenever the app's revision changes.
+ * Loads data for a screen, and keeps it fresh.
  *
- * Deliberately simple: SQLite reads for one person's data are fast, and a
- * cache-invalidation layer would be more machinery than this app needs.
+ * Reloads on three triggers: the app's revision changing (any write), the
+ * screen regaining focus, and an explicit `reload()`.
+ *
+ * Focus handling lives in here rather than in each screen on purpose. Doing it
+ * per screen means writing `useFocusEffect(useCallback(() => reload(), [reload]))`
+ * nine times, and that is an infinite render loop the moment `reload` is not
+ * referentially stable: a new identity re-arms the focus effect on every
+ * render, which reloads, which renders. One correct implementation beats nine
+ * chances to get it wrong.
+ *
+ * Deliberately simple otherwise: SQLite reads for one person's data are fast,
+ * and a cache-invalidation layer would be more machinery than this app needs.
+ *
+ * `deps` must contain only primitives. An object or array literal changes
+ * identity every render and will loop.
  */
 export function useQuery<T>(
   load: (db: SqlDatabase) => Promise<T>,
   initial: T,
-  deps: unknown[] = [],
+  deps: readonly unknown[] = [],
 ): { data: T; isLoading: boolean; reload: () => void } {
   const { db, revision } = useApp();
   const [data, setData] = useState<T>(initial);
@@ -130,6 +144,10 @@ export function useQuery<T>(
   // every render.
   const loadRef = useRef(load);
   loadRef.current = load;
+
+  // Stable for the lifetime of the screen. This is the identity the focus
+  // effect below depends on, so it must never change.
+  const reload = useCallback(() => setLocalRevision((value) => value + 1), []);
 
   useEffect(() => {
     if (!db) return;
@@ -151,5 +169,19 @@ export function useQuery<T>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [db, revision, localRevision, ...deps]);
 
-  return { data, isLoading, reload: () => setLocalRevision((value) => value + 1) };
+  // Data edited on another screen should be fresh on return. The first focus
+  // is skipped because the effect above has already loaded by then, and
+  // reloading again would do every query twice on mount.
+  const hasFocused = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasFocused.current) {
+        hasFocused.current = true;
+        return;
+      }
+      reload();
+    }, [reload]),
+  );
+
+  return { data, isLoading, reload };
 }

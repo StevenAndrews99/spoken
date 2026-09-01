@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { Button, Card, Row, Screen, SectionHeader, StatTile, Txt } from '@/ui/primitives';

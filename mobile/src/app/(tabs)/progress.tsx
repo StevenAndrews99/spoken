@@ -1,6 +1,5 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
 import { Button, Card, ProgressBar, Row, Screen, SectionHeader, StatTile, Txt } from '@/ui/primitives';
 import { ProgressRing, WheelChart, WheelLegend } from '@/ui/signal';
 import { useApp, useQuery, useTheme } from '@/state/AppProvider';
@@ -63,13 +62,12 @@ export default function ProgressScreen() {
   const { profile } = useApp();
   const [period, setPeriod] = useState<Period>('week');
 
-  const { data, reload } = useQuery<Data>(
+  const { data } = useQuery<Data>(
     (db) => loadProgress(db, period, profile?.weekStartsOn ?? 1),
     EMPTY,
     [period, profile?.weekStartsOn],
   );
 
-  useFocusEffect(useCallback(() => { reload(); }, [reload]));
 
   const experience = makeExperienceProfile(data.totalExperience);
   const percentage = ratioPercentage(data.ratio);

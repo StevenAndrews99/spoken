@@ -1,5 +1,5 @@
-import React, { useCallback, useState } from 'react';
-import { Stack, useFocusEffect } from 'expo-router';
+import React, { useState } from 'react';
+import { Stack } from 'expo-router';
 import { Button, Card, EmptyState, Row, Screen, SectionHeader, Txt } from '@/ui/primitives';
 import { lightHaptic } from '@/ui/task';
 import { useApp, useQuery, useTheme } from '@/state/AppProvider';
@@ -24,10 +24,9 @@ export default function NoiseFilterScreen() {
   const { db, refresh } = useApp();
   const [handled, setHandled] = useState<string[]>([]);
 
-  const { data, reload } = useQuery<Task[]>(
+  const { data } = useQuery<Task[]>(
     async (database) => lowSignalWork(await allTasks(database)), [],
   );
-  useFocusEffect(useCallback(() => { reload(); }, [reload]));
 
   const items = data.filter((task) => !handled.includes(task.id));
 

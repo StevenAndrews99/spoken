@@ -3,8 +3,30 @@
 ## What you need
 
 - **Expo Go** from the App Store on your iPhone.
-- Node 20 or later on your Mac.
+- **Node.js 22 or later** on your Mac. `npm` and `npx` come with it; if the
+  terminal says `command not found: npm`, Node is not installed yet — see
+  below.
 - Your phone and your Mac on the same Wi-Fi network.
+
+## Installing Node
+
+Check first:
+
+```bash
+node --version
+```
+
+If that prints `v22` or higher, skip ahead. If it says `command not found`,
+download the **LTS** installer from [nodejs.org](https://nodejs.org) and run it.
+It is a normal macOS `.pkg` — double-click, next, done. Then **open a new
+terminal window**, because the existing one will not have picked up the new
+`PATH`.
+
+With Homebrew, `brew install node` works too.
+
+Node 22 is the floor rather than 20 because the test suite uses Node's built-in
+`node:sqlite`, which arrived in 22.5. The app itself runs on 20, but
+`npm run verify` will not.
 
 ## Start it
 

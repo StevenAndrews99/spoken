@@ -87,6 +87,39 @@ mobile/src/ui/        Reusable components.
 mobile/src/design/    Tokens: colour, spacing, type, formatting.
 ```
 
+## "Project is incompatible with this version of Expo Go"
+
+This means the project's Expo SDK is **newer** than the Expo Go on your phone.
+It is not a problem with your device or your install.
+
+The cause is a release lag: a new Expo SDK appears on npm days or weeks before
+the matching Expo Go clears App Review, so `create-expo-app@latest` can produce
+a project no released Expo Go can open yet.
+
+The project targets **SDK 56**, which is what the App Store build of Expo Go
+supports. If you ever see this error again:
+
+1. Open Expo Go on the phone and note its version (on the profile/settings tab).
+2. Compare against the SDK-to-client mapping:
+
+   ```bash
+   curl -s https://api.expo.dev/v2/versions/latest \
+     | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const v=JSON.parse(d).data;for(const [k,s] of Object.entries(v.sdkVersions))console.log('SDK',k,'needs Expo Go',s.iosClientVersion);});"
+   ```
+
+3. Pin the project to the newest SDK your Expo Go supports:
+
+   ```bash
+   npm pkg set dependencies.expo="~56.0.21"   # or whichever version
+   npm install
+   npx expo install --fix                      # realign every other package
+   npm run verify                              # confirm nothing broke
+   ```
+
+Always run `npx expo install --fix` after changing the SDK. Setting the `expo`
+version alone leaves React Native, React and every Expo module on their old
+versions, which fails in confusing ways.
+
 ## Known limits of Expo Go
 
 Expo Go runs a fixed set of native modules, so a few things behave differently

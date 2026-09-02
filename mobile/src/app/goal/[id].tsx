@@ -6,17 +6,20 @@ import {
 } from '@/ui/primitives';
 import { MomentumBadge, ProgressRing } from '@/ui/signal';
 import { Checkbox, completionHaptic, lightHaptic } from '@/ui/task';
+import { ItemControls } from '@/ui/ItemControls';
+import { ItemTypeChip } from '@/ui/item';
 import { useApp, useQuery, useTheme } from '@/state/AppProvider';
 import { asToken } from '@/design/theme';
 import * as Format from '@/design/format';
 import type { SqlDatabase } from '@/db/adapter';
 import {
-  allProjects, completeMilestone, createMilestone, getGoal, goalProjectIds,
-  milestonesFor, updateGoal,
+  allProjects, completeMilestone, createMilestone, getGoal, milestonesFor, updateGoal,
 } from '@/db/repositories/catalog';
 import { goalProgress, type Goal, type Milestone, type Project } from '@/db/models';
 import { completeGoal, recordGoalProgress, reopenGoal } from '@/services/goalService';
 import { SignalBand } from '@/domain/signal/band';
+import { goalStatusToItem } from '@/domain/items/item';
+import type { ItemRef } from '@/services/itemService';
 
 interface Data {
   goal: Goal | null;
@@ -65,6 +68,16 @@ export default function GoalDetailScreen() {
   const progress = goalProgress(goal);
   const isComplete = goal.status === 'completed';
   const hasTarget = goal.targetValue != null && goal.targetValue !== 0;
+
+  const ref: ItemRef = {
+    id: goal.id,
+    type: 'goal',
+    title: goal.title,
+    detail: goal.detail,
+    status: goalStatusToItem(goal.status),
+    colorToken: goal.colorToken,
+    parentId: goal.projectId,
+  };
 
   async function saveEdits() {
     if (!db || !goal) return;
@@ -209,6 +222,19 @@ export default function GoalDetailScreen() {
           </Row>
         </Card>
 
+        <View style={{ gap: theme.spacing.m }}>
+          <SectionHeader title="Details" />
+          <Card>
+            <Row gap={theme.spacing.s}>
+              <Txt variant="caption" tone="tertiary" style={{ flex: 1, fontWeight: '600' }}>
+                ITEM TYPE
+              </Txt>
+              <ItemTypeChip type="goal" />
+            </Row>
+            <ItemControls item={ref} onChanged={reload} />
+          </Card>
+        </View>
+
         {!isComplete ? (
           <View style={{ gap: theme.spacing.m }}>
             <SectionHeader
@@ -339,7 +365,7 @@ export default function GoalDetailScreen() {
 
         {data.projects.length > 0 ? (
           <View style={{ gap: theme.spacing.m }}>
-            <SectionHeader title="Work behind it" subtitle="The projects carrying this goal" />
+            <SectionHeader title="Filed under" subtitle="The project this goal sits in" />
             {data.projects.map((project) => (
               <Pressable key={project.id} onPress={() => router.push(`/project/${project.id}`)}>
                 <Card padding={theme.spacing.m}>
@@ -361,10 +387,13 @@ async function loadGoal(db: SqlDatabase, id: string): Promise<Data> {
   const goal = await getGoal(db, id);
   if (!goal) return EMPTY;
 
-  const linkedIds = await goalProjectIds(db, id);
   return {
     goal,
-    projects: (await allProjects(db)).filter((project) => linkedIds.includes(project.id)),
+    // The parent, not the old `goal_projects` join: that relation means
+    // "projects serving this goal", which points the other way.
+    projects: goal.projectId
+      ? (await allProjects(db)).filter((project) => project.id === goal.projectId)
+      : [],
     milestones: await milestonesFor(db, { goalId: id }),
   };
 }

@@ -7,6 +7,7 @@ import type {
   PurchaseStatus,
 } from '@/domain/purchasing/purchasing';
 import type { RecurrenceRule } from '@/domain/recurrence/recurrenceRule';
+import type { ItemStatus } from '@/domain/items/item';
 import type * as M from './models';
 
 export type Row = Record<string, unknown>;
@@ -26,6 +27,9 @@ export const num = (value: unknown, fallback = 0): number =>
 
 export const numOrNull = (value: unknown): number | null =>
   typeof value === 'number' && Number.isFinite(value) ? value : null;
+
+export const strOrNull = (value: unknown): string | null =>
+  typeof value === 'string' && value !== '' ? value : null;
 
 export const bool = (value: unknown): boolean => value === 1 || value === true;
 
@@ -115,6 +119,19 @@ export function toGoal(row: Row): M.Goal {
     currentValue: numOrNull(row.current_value),
     unit: str(row.unit),
     manualProgress: numOrNull(row.manual_progress),
+    projectId: strOrNull(row.project_id),
+  };
+}
+
+export function toIdea(row: Row): M.Idea {
+  return {
+    id: str(row.id),
+    title: str(row.title),
+    detail: str(row.detail),
+    status: str(row.status, 'notStarted') as ItemStatus,
+    colorToken: str(row.color_token, 'yellow'),
+    createdAt: dateRequired(row.created_at),
+    projectId: strOrNull(row.project_id),
   };
 }
 

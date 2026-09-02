@@ -57,25 +57,62 @@ export async function createPurchase(db: SqlDatabase, input: PurchaseInput): Pro
   return id;
 }
 
+/**
+ * Writes only the fields supplied.
+ *
+ * It used to take a whole `PurchaseInput` and write every column, so nudging
+ * one field meant restating the price, the vendor and the tax or silently
+ * zeroing them. Anything absent from `changes` is left alone.
+ */
 export async function updatePurchase(
   db: SqlDatabase,
   id: string,
-  input: PurchaseInput,
+  changes: Partial<{
+    name: string;
+    detail: string;
+    vendor: string;
+    url: string;
+    unitPrice: number;
+    quantity: number;
+    estimatedTax: number;
+    estimatedShipping: number;
+    status: number;
+    necessity: number;
+    targetPurchaseDate: Date | null;
+    notes: string;
+    projectId: string | null;
+  }>,
 ): Promise<void> {
-  await db.run(
-    `UPDATE purchases
-     SET name = ?, detail = ?, vendor = ?, url = ?, unit_price = ?, quantity = ?,
-         estimated_tax = ?, estimated_shipping = ?, status = ?, necessity = ?,
-         target_purchase_date = ?, notes = ?, project_id = ?
-     WHERE id = ?`,
-    [
-      input.name, input.detail ?? '', input.vendor ?? '', input.url ?? '',
-      input.unitPrice ?? 0, input.quantity ?? 1, input.estimatedTax ?? 0,
-      input.estimatedShipping ?? 0, input.status ?? 0, input.necessity ?? 0,
-      input.targetPurchaseDate ? input.targetPurchaseDate.getTime() : null,
-      input.notes ?? '', input.projectId ?? null, id,
-    ],
-  );
+  const columns: Record<string, unknown> = {
+    name: changes.name,
+    detail: changes.detail,
+    vendor: changes.vendor,
+    url: changes.url,
+    unit_price: changes.unitPrice,
+    quantity: changes.quantity,
+    estimated_tax: changes.estimatedTax,
+    estimated_shipping: changes.estimatedShipping,
+    status: changes.status,
+    necessity: changes.necessity,
+    target_purchase_date:
+      'targetPurchaseDate' in changes
+        ? (changes.targetPurchaseDate?.getTime() ?? null)
+        : undefined,
+    notes: changes.notes,
+    project_id: 'projectId' in changes ? (changes.projectId ?? null) : undefined,
+  };
+
+  const assignments: string[] = [];
+  const params: (string | number | null)[] = [];
+  for (const [column, value] of Object.entries(columns)) {
+    if (value === undefined) continue;
+    assignments.push(`${column} = ?`);
+    params.push(value as string | number | null);
+  }
+  if (assignments.length === 0) return;
+
+  params.push(id);
+  await db.run(`UPDATE purchases SET ${assignments.join(', ')} WHERE id = ?`, params);
 }
 
 export async function markPurchased(db: SqlDatabase, id: string, at: Date): Promise<void> {

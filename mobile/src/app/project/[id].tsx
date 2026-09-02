@@ -4,6 +4,8 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Card, EmptyState, ProgressBar, Row, Screen, SectionHeader, Txt } from '@/ui/primitives';
 import { MomentumBadge, ProgressRing } from '@/ui/signal';
 import { TaskRow, completionHaptic } from '@/ui/task';
+import { ItemControls } from '@/ui/ItemControls';
+import { ItemList, ItemTypeChip } from '@/ui/item';
 import { useApp, useQuery, useTheme } from '@/state/AppProvider';
 import { asToken } from '@/design/theme';
 import * as Format from '@/design/format';
@@ -21,6 +23,8 @@ import { completeTask } from '@/services/taskService';
 import { EMPTY_SUMMARY, summarise, totalPotential, type FinancialSummary } from '@/domain/purchasing/financials';
 import { momentumSummary } from '@/domain/momentum/momentum';
 import { addDays } from '@/domain/core/dates';
+import { projectStatusToItem } from '@/domain/items/item';
+import { itemRoute, itemsForParent, type ItemRef } from '@/services/itemService';
 
 interface Data {
   project: Project | null;
@@ -29,10 +33,13 @@ interface Data {
   kpis: { kpi: Kpi; current: number; progress: number }[];
   finance: FinancialSummary;
   activity: ActivityRecord[];
+  /** Everything else filed under this project: goals, purchases and ideas. */
+  children: ItemRef[];
 }
 
 const EMPTY: Data = {
-  project: null, tasks: [], milestones: [], kpis: [], finance: EMPTY_SUMMARY, activity: [],
+  project: null, tasks: [], milestones: [], kpis: [],
+  finance: EMPTY_SUMMARY, activity: [], children: [],
 };
 
 /**
@@ -68,6 +75,19 @@ export default function ProjectScreen() {
     .filter((task) => taskStatusIsOpen(task.status))
     .sort((a, b) => b.signalScore - a.signalScore);
 
+  const ref: ItemRef = {
+    id: project.id,
+    type: 'project',
+    title: project.name,
+    detail: project.detail,
+    status: projectStatusToItem(project.status),
+    colorToken: project.colorToken,
+    parentId: null,
+  };
+
+  // Tasks have their own section below, with checkboxes and signal.
+  const others = data.children.filter((child) => child.type !== 'task');
+
   return (
     <>
       <Stack.Screen options={{ title: project.name }} />
@@ -83,6 +103,19 @@ export default function ProjectScreen() {
             <Txt variant="caption" tone="secondary">Target {Format.relativeDay(project.targetDate)}</Txt>
           ) : null}
         </Card>
+
+        <View style={{ gap: theme.spacing.m }}>
+          <SectionHeader title="Details" />
+          <Card>
+            <Row gap={theme.spacing.s}>
+              <Txt variant="caption" tone="tertiary" style={{ flex: 1, fontWeight: '600' }}>
+                ITEM TYPE
+              </Txt>
+              <ItemTypeChip type="project" />
+            </Row>
+            <ItemControls item={ref} onChanged={reload} />
+          </Card>
+        </View>
 
         <Card>
           <Row gap={theme.spacing.l}>
@@ -150,6 +183,18 @@ export default function ProjectScreen() {
             </Card>
           )}
         </View>
+
+        {others.length > 0 ? (
+          <View style={{ gap: theme.spacing.m }}>
+            <SectionHeader
+              title="Also under this project"
+              subtitle={`${others.length} ${others.length === 1 ? 'item' : 'items'}`}
+            />
+            <Card padding={theme.spacing.m}>
+              <ItemList items={others} onOpen={(child) => router.push(itemRoute(child))} />
+            </Card>
+          </View>
+        ) : null}
 
         {data.milestones.length > 0 ? (
           <View style={{ gap: theme.spacing.m }}>
@@ -253,5 +298,6 @@ async function loadProject(db: SqlDatabase, id: string): Promise<Data> {
     kpis: kpiData,
     finance: summarise(purchases.map(toLine), costs.map(toCost)),
     activity: await activityForProject(db, id, addDays(new Date(), -30)),
+    children: await itemsForParent(db, id),
   };
 }

@@ -401,6 +401,31 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX idx_measurements_kpi ON kpi_measurements(kpi_id, recorded_at);
   CREATE INDEX idx_time_blocks_start ON time_blocks(start_date);
   `,
+
+  // 2 - Everything hangs off a project.
+  //
+  // Ideas had no table at all, so an idea captured in the inbox could only
+  // ever become something else or be deleted. Goals reach their parent
+  // through a new column rather than the existing `goal_projects` join: that
+  // join means "projects serving this goal", which is the opposite direction,
+  // and overloading it would make the weekly review's "what it's all for"
+  // read rows that mean two different things.
+  `
+  CREATE TABLE ideas (
+    id          TEXT PRIMARY KEY,
+    title       TEXT NOT NULL,
+    detail      TEXT NOT NULL DEFAULT '',
+    status      TEXT NOT NULL DEFAULT 'notStarted',
+    color_token TEXT NOT NULL DEFAULT 'yellow',
+    created_at  INTEGER NOT NULL,
+    project_id  TEXT REFERENCES projects(id) ON DELETE SET NULL
+  );
+
+  ALTER TABLE goals ADD COLUMN project_id TEXT REFERENCES projects(id) ON DELETE SET NULL;
+
+  CREATE INDEX idx_ideas_project ON ideas(project_id);
+  CREATE INDEX idx_goals_project ON goals(project_id);
+  `,
 ];
 
 /**

@@ -221,6 +221,21 @@ export async function updateProject(
   if (input.areaIds) await setProjectAreas(db, id, input.areaIds);
 }
 
+export async function setProjectStatus(
+  db: SqlDatabase,
+  id: string,
+  status: string,
+  at: Date = new Date(),
+): Promise<void> {
+  await db.run(
+    `UPDATE projects
+     SET status = ?,
+         completed_at = CASE WHEN ? = 'completed' THEN ? ELSE NULL END
+     WHERE id = ?`,
+    [status, status, at.getTime(), id],
+  );
+}
+
 export async function updateProjectMomentum(
   db: SqlDatabase,
   id: string,
@@ -295,6 +310,8 @@ export interface GoalInput {
   targetValue?: number | null;
   currentValue?: number | null;
   unit?: string;
+  /** The project this goal is filed under. */
+  projectId?: string | null;
   projectIds?: string[];
 }
 
@@ -303,8 +320,8 @@ export async function createGoal(db: SqlDatabase, input: GoalInput): Promise<str
   await db.run(
     `INSERT INTO goals
        (id, title, detail, motivation, kind, status, priority, color_token,
-        target_date, target_value, current_value, unit, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        target_date, target_value, current_value, unit, created_at, project_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       input.title,
@@ -319,6 +336,7 @@ export async function createGoal(db: SqlDatabase, input: GoalInput): Promise<str
       input.currentValue ?? null,
       input.unit ?? '',
       Date.now(),
+      input.projectId ?? null,
     ],
   );
   await setGoalProjects(db, id, input.projectIds ?? []);
@@ -369,6 +387,14 @@ export async function setGoalMeasurement(
   if (values.manualProgress !== undefined) {
     await db.run('UPDATE goals SET manual_progress = ? WHERE id = ?', [values.manualProgress, id]);
   }
+}
+
+export async function setGoalParent(
+  db: SqlDatabase,
+  id: string,
+  projectId: string | null,
+): Promise<void> {
+  await db.run('UPDATE goals SET project_id = ? WHERE id = ?', [projectId, id]);
 }
 
 export async function setGoalStatus(

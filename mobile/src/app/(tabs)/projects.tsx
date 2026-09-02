@@ -3,12 +3,14 @@ import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button, Card, EmptyState, ProgressBar, Row, Screen, SectionHeader, Txt } from '@/ui/primitives';
 import { MomentumBadge, ProgressRing } from '@/ui/signal';
+import { ItemList } from '@/ui/item';
 import { useQuery, useTheme } from '@/state/AppProvider';
 import { asToken } from '@/design/theme';
 import * as Format from '@/design/format';
 import type { SqlDatabase } from '@/db/adapter';
 import { allGoals, allProjects } from '@/db/repositories/catalog';
 import { allTasks } from '@/db/repositories/tasks';
+import { itemRoute, unparentedItems, type ItemRef } from '@/services/itemService';
 import {
   goalProgress, goalStatusIsOpen, projectStatusIsOpen, taskStatusIsOpen,
   type Goal, type Project, type Task,
@@ -18,6 +20,8 @@ interface Data {
   projects: Project[];
   goals: Goal[];
   tasks: Task[];
+  /** Items nobody has filed under a project yet. */
+  unfiled: ItemRef[];
 }
 
 /**
@@ -28,9 +32,9 @@ interface Data {
 export default function ProjectsScreen() {
   const router = useRouter();
   const theme = useTheme();
-  const [segment, setSegment] = useState<'projects' | 'goals'>('projects');
+  const [segment, setSegment] = useState<'projects' | 'goals' | 'unfiled'>('projects');
 
-  const { data } = useQuery<Data>(loadData, { projects: [], goals: [], tasks: [] });
+  const { data } = useQuery<Data>(loadData, { projects: [], goals: [], tasks: [], unfiled: [] });
 
   const projects = data.projects.filter((project) => projectStatusIsOpen(project.status));
   const goals = data.goals.filter((goal) => goalStatusIsOpen(goal.status));
@@ -52,9 +56,29 @@ export default function ProjectsScreen() {
           prominent={segment === 'goals'}
           style={{ flex: 1 }}
         />
+        <Button
+          label="Unfiled"
+          onPress={() => setSegment('unfiled')}
+          token={segment === 'unfiled' ? 'blue' : 'slate'}
+          prominent={segment === 'unfiled'}
+          style={{ flex: 1 }}
+        />
       </Row>
 
-      {segment === 'projects' ? (
+      {/* Anything with no project is easy to lose, so it gets a place of its
+          own rather than only appearing inside a parent that does not exist. */}
+      {segment === 'unfiled' ? (
+        data.unfiled.length === 0 ? (
+          <EmptyState
+            title="Everything is filed"
+            message="Every task, goal, purchase and idea sits under a project."
+          />
+        ) : (
+          <Card padding={theme.spacing.m}>
+            <ItemList items={data.unfiled} onOpen={(item) => router.push(itemRoute(item))} />
+          </Card>
+        )
+      ) : segment === 'projects' ? (
         projects.length === 0 ? (
           <EmptyState
             title="No projects yet"
@@ -134,5 +158,6 @@ async function loadData(db: SqlDatabase): Promise<Data> {
     projects: (await allProjects(db)).sort((a, b) => b.momentumScore - a.momentumScore),
     goals: await allGoals(db),
     tasks: await allTasks(db),
+    unfiled: await unparentedItems(db),
   };
 }

@@ -1,95 +1,210 @@
 import React, { useState } from 'react';
-import { TextInput, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Pressable, TextInput, View } from 'react-native';
+import { Stack, useRouter } from 'expo-router';
 import { Button, Card, Row, Screen, Txt } from '@/ui/primitives';
+import { Select, type SelectOption } from '@/ui/Select';
+import { ItemTypeChip } from '@/ui/item';
 import { lightHaptic } from '@/ui/task';
-import { useApp, useTheme } from '@/state/AppProvider';
-import { captureKindLabel, captureKindToken } from '@/design/signal';
+import { useApp, useQuery, useTheme } from '@/state/AppProvider';
+import { itemTypeToken } from '@/design/signal';
+import { allProjects } from '@/db/repositories/catalog';
 import { createCapture } from '@/db/repositories/planning';
-import type { CaptureKind } from '@/db/models';
+import type { Project } from '@/db/models';
+import { createItem, itemRoute, type ItemRef } from '@/services/itemService';
+import {
+  ITEM_STATUSES, ITEM_TYPES, itemStatusTitle, itemTypeTitle,
+  type ItemStatus, type ItemType,
+} from '@/domain/items/item';
 
-const KINDS: CaptureKind[] = ['unsorted', 'task', 'idea', 'goal', 'project', 'purchase'];
+/** The extra choice the form offers: a thought that has no type yet. */
+type FormType = ItemType | 'unsorted';
 
 /**
- * Universal capture. One field, one button, no decisions.
+ * Where everything gets made.
  *
- * Classification is deliberately absent. Making someone choose a project
- * before they can write "call the electrician" is how inboxes stop getting
- * used. Everything lands unsorted and gets sorted later.
+ * Picking a type here creates the real thing - a project chosen in this sheet
+ * is a project, not a note that has to be promoted from the inbox on a second
+ * screen. "Not sure yet" is still a first-class answer, and it is the only one
+ * that lands in the inbox, which is what the inbox is actually for.
  */
-export default function CaptureScreen() {
+export default function CreateScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { db, refresh } = useApp();
 
-  const [text, setText] = useState('');
-  const [kind, setKind] = useState<CaptureKind>('unsorted');
-  const [recent, setRecent] = useState<string[]>([]);
+  const [type, setType] = useState<FormType>('task');
+  const [title, setTitle] = useState('');
+  const [detail, setDetail] = useState('');
+  const [parentId, setParentId] = useState<string | null>(null);
+  const [status, setStatus] = useState<ItemStatus>('notStarted');
+  const [recent, setRecent] = useState<ItemRef[]>([]);
 
-  const trimmed = text.trim();
+  const { data: projects } = useQuery<Project[]>((database) => allProjects(database), []);
 
-  async function capture() {
+  const trimmed = title.trim();
+  const isUnsorted = type === 'unsorted';
+  // A project is the top of the tree, so it has nothing to sit under.
+  const canHaveParent = !isUnsorted && type !== 'project';
+
+  const typeOptions: SelectOption<FormType>[] = [
+    ...ITEM_TYPES.map((option) => ({
+      value: option as FormType,
+      label: itemTypeTitle(option),
+      token: itemTypeToken(option),
+    })),
+    {
+      value: 'unsorted' as FormType,
+      label: 'Not sure yet',
+      detail: 'Goes to the inbox to decide later',
+      token: 'slate' as const,
+    },
+  ];
+
+  const parentOptions: SelectOption<string | null>[] = [
+    { value: null, label: 'None', detail: 'Stands on its own' },
+    ...projects.map((project) => ({
+      value: project.id as string | null,
+      label: project.name,
+      token: itemTypeToken('project'),
+    })),
+  ];
+
+  const statusOptions: SelectOption<ItemStatus>[] = ITEM_STATUSES.map((option) => ({
+    value: option,
+    label: itemStatusTitle(option),
+  }));
+
+  async function create() {
     if (!db || trimmed === '') return;
-    await createCapture(db, trimmed, kind);
+
+    if (isUnsorted) {
+      await createCapture(db, trimmed, 'unsorted');
+    } else {
+      const created = await createItem(db, {
+        type, title: trimmed, detail, status, parentId: canHaveParent ? parentId : null,
+      });
+      setRecent((current) => [created, ...current].slice(0, 4));
+    }
+
     lightHaptic();
-    // Clear and keep focus so several thoughts can go in at once.
-    setRecent((current) => [trimmed, ...current].slice(0, 3));
-    setText('');
-    setKind('unsorted');
+    // Cleared, but the type and parent stay put: entering five tasks for one
+    // project should not mean setting the same two dropdowns five times.
+    setTitle('');
+    setDetail('');
     refresh();
   }
 
   return (
-    <Screen>
-      <TextInput
-        value={text}
-        onChangeText={setText}
-        placeholder="What's on your mind?"
-        placeholderTextColor={theme.color.textTertiary}
-        autoFocus
-        multiline
-        onSubmitEditing={() => void capture()}
-        style={{
-          fontSize: theme.font.title,
-          color: theme.color.textPrimary,
-          minHeight: 80,
-          padding: theme.spacing.m,
-          backgroundColor: theme.color.surface,
-          borderRadius: theme.radius.medium,
-        }}
-      />
+    <>
+      <Stack.Screen options={{ title: 'New item' }} />
+      <Screen>
+        <Select
+          label="Item type"
+          value={type}
+          options={typeOptions}
+          onChange={(next) => {
+            setType(next);
+            if (next === 'project' || next === 'unsorted') setParentId(null);
+          }}
+        />
 
-      {/* Offered, never required. Unsorted is a perfectly good answer. */}
-      <Row gap={theme.spacing.s} style={{ flexWrap: 'wrap' }}>
-        {KINDS.map((option) => (
-          <Button
-            key={option}
-            label={captureKindLabel(option)}
-            onPress={() => setKind(option)}
-            // Each kind always wears its own colour, so the palette is legible
-            // at a glance and matches how the same item appears in the inbox.
-            // Selection is shown by filling it in, not by changing the hue.
-            token={captureKindToken(option)}
-            prominent={kind === option}
+        <View style={{ gap: theme.spacing.xs }}>
+          <Txt variant="caption" tone="tertiary" style={{ fontWeight: '600' }}>TITLE</Txt>
+          <TextInput
+            value={title}
+            onChangeText={setTitle}
+            placeholder={isUnsorted ? "What's on your mind?" : 'A short name for it'}
+            placeholderTextColor={theme.color.textTertiary}
+            autoFocus
+            multiline
+            style={{
+              fontSize: theme.font.title,
+              fontWeight: '600',
+              color: theme.color.textPrimary,
+              minHeight: 60,
+              padding: theme.spacing.m,
+              backgroundColor: theme.color.surface,
+              borderRadius: theme.radius.medium,
+            }}
           />
-        ))}
-      </Row>
+        </View>
 
-      <Row gap={theme.spacing.m}>
-        <Button label="Done" onPress={() => router.back()} token="slate" style={{ flex: 1 }} />
-        <Button label="Add" onPress={() => void capture()} prominent disabled={trimmed === ''} style={{ flex: 1 }} />
-      </Row>
+        {!isUnsorted ? (
+          <>
+            <View style={{ gap: theme.spacing.xs }}>
+              <Txt variant="caption" tone="tertiary" style={{ fontWeight: '600' }}>
+                DESCRIPTION
+              </Txt>
+              <TextInput
+                value={detail}
+                onChangeText={setDetail}
+                placeholder="Optional"
+                placeholderTextColor={theme.color.textTertiary}
+                multiline
+                style={{
+                  fontSize: theme.font.body,
+                  color: theme.color.textPrimary,
+                  minHeight: 70,
+                  padding: theme.spacing.m,
+                  backgroundColor: theme.color.surface,
+                  borderRadius: theme.radius.medium,
+                }}
+              />
+            </View>
 
-      {recent.length > 0 ? (
-        <Card padding={theme.spacing.m}>
-          <Txt variant="caption" tone="tertiary">Just added</Txt>
-          {recent.map((item, index) => (
-            <Txt key={`${item}-${index}`} variant="caption" tone="secondary" numberOfLines={1}>
-              ✓ {item}
-            </Txt>
-          ))}
-        </Card>
-      ) : null}
-    </Screen>
+            <Select
+              label="Parent item"
+              value={parentId}
+              options={parentOptions}
+              onChange={setParentId}
+              placeholder="None"
+              disabled={!canHaveParent}
+            />
+            {!canHaveParent ? (
+              <Txt variant="caption" tone="tertiary">
+                Projects sit at the top — everything else files under one.
+              </Txt>
+            ) : null}
+
+            <Select
+              label="Status"
+              value={status}
+              options={statusOptions}
+              onChange={setStatus}
+            />
+          </>
+        ) : null}
+
+        <Row gap={theme.spacing.m}>
+          <Button label="Done" onPress={() => router.back()} token="slate" style={{ flex: 1 }} />
+          <Button
+            label="Create"
+            onPress={() => void create()}
+            prominent
+            disabled={trimmed === ''}
+            style={{ flex: 1 }}
+          />
+        </Row>
+
+        {recent.length > 0 ? (
+          <Card padding={theme.spacing.m}>
+            <Txt variant="caption" tone="tertiary">Just created</Txt>
+            {recent.map((item) => (
+              <Pressable
+                key={`${item.type}-${item.id}`}
+                onPress={() => router.push(itemRoute(item))}
+                accessibilityRole="button"
+                accessibilityLabel={`Open ${item.title}`}
+              >
+                <Row gap={theme.spacing.s} style={{ paddingVertical: theme.spacing.xs }}>
+                  <Txt variant="callout" style={{ flex: 1 }} numberOfLines={1}>{item.title}</Txt>
+                  <ItemTypeChip type={item.type} />
+                </Row>
+              </Pressable>
+            ))}
+          </Card>
+        ) : null}
+      </Screen>
+    </>
   );
 }

@@ -4,6 +4,7 @@ import type { MomentumState } from '@/domain/momentum/momentum';
 import type { Money } from '@/domain/purchasing/money';
 import type { PurchaseNecessity, PurchaseStatus, CostCadence } from '@/domain/purchasing/purchasing';
 import type { RecurrenceRule } from '@/domain/recurrence/recurrenceRule';
+import type { ItemStatus } from '@/domain/items/item';
 
 export type TaskStatus = 'inbox' | 'active' | 'waiting' | 'completed' | 'archived';
 export type ProjectStatus = 'idea' | 'active' | 'paused' | 'completed' | 'archived';
@@ -119,6 +120,8 @@ export interface Goal {
   currentValue: number | null;
   unit: string;
   manualProgress: number | null;
+  /** The project this goal is filed under. Projects sit at the top of the tree. */
+  projectId: string | null;
 }
 
 /**
@@ -134,6 +137,24 @@ export function goalProgress(goal: Goal): number {
     return Math.min(1, Math.max(0, (goal.currentValue ?? 0) / goal.targetValue));
   }
   return 0;
+}
+
+/**
+ * A thought worth keeping that is not yet work.
+ *
+ * Ideas used to have nowhere to live: one captured in the inbox could only
+ * become something else or be thrown away. They carry no due date, no signal
+ * score and no experience - promoting an idea into a task is the moment it
+ * starts counting.
+ */
+export interface Idea {
+  id: string;
+  title: string;
+  detail: string;
+  status: ItemStatus;
+  colorToken: string;
+  createdAt: Date;
+  projectId: string | null;
 }
 
 export interface Task {

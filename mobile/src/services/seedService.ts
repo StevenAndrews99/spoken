@@ -5,6 +5,7 @@ import {
   recordMeasurement, updateProfile,
 } from '@/db/repositories/catalog';
 import { createCapture } from '@/db/repositories/planning';
+import { createIdea } from '@/db/repositories/ideas';
 import { createPurchase, createRecurringCost } from '@/db/repositories/purchases';
 import { createTask } from '@/db/repositories/tasks';
 import { Priority } from '@/domain/core/priority';
@@ -83,6 +84,7 @@ export async function seedSampleData(db: SqlDatabase, now: Date = new Date()): P
     motivation: "I've started four apps and shipped none. This one goes out.",
     priority: Priority.critical,
     targetDate: day(60),
+    projectId: honeyDue,
     projectIds: [honeyDue],
   });
 
@@ -95,6 +97,7 @@ export async function seedSampleData(db: SqlDatabase, now: Date = new Date()): P
     targetValue: 10,
     currentValue: 3,
     unit: 'customers',
+    projectId: nexus,
     projectIds: [nexus],
   });
 
@@ -107,6 +110,19 @@ export async function seedSampleData(db: SqlDatabase, now: Date = new Date()): P
     currentValue: 2,
     unit: 'sessions',
   });
+
+  // Ideas are not work yet, which is exactly why they need somewhere to sit
+  // that is not the task list.
+  await createIdea(db, {
+    title: 'Widget for the home screen',
+    detail: 'Just the one number: how much of this week was signal.',
+    projectId: honeyDue,
+  });
+  await createIdea(db, {
+    title: 'Ask the three quietest customers what nearly stopped them buying',
+    projectId: nexus,
+  });
+  await createIdea(db, { title: 'Learn to sail' });
 
   const leads = await createKpi(db, { name: 'Leads generated', unit: 'leads', targetValue: 40, projectId: nexus, sortOrder: 0 });
   const customers = await createKpi(db, { name: 'Customers acquired', unit: 'customers', targetValue: 10, projectId: nexus, goalId: revenueGoal, sortOrder: 1 });

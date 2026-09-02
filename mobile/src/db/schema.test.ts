@@ -27,6 +27,7 @@ describe('Schema', () => {
       'kpi_measurements', 'captures', 'purchases', 'recurring_costs',
       'daily_plans', 'weekly_plans', 'weekly_reviews', 'time_blocks',
       'habits', 'activity', 'gamification', 'achievements', 'notification_prefs',
+      'ideas',
     ]) {
       expect(names).toContain(table);
     }

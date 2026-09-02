@@ -1,6 +1,7 @@
 import { SignalBand } from '@/domain/signal/band';
 import { MomentumState } from '@/domain/momentum/momentum';
 import { PurchaseStatus } from '@/domain/purchasing/purchasing';
+import type { ItemStatus, ItemType } from '@/domain/items/item';
 import type { CaptureKind } from '@/db/models';
 import type { PaletteToken } from './theme';
 
@@ -65,15 +66,38 @@ export function purchaseStatusToken(status: PurchaseStatus): PaletteToken {
  * was green when it went in is still green when it comes out. Two lists that
  * happen to agree today will not agree for long.
  */
-export function captureKindToken(kind: CaptureKind): PaletteToken {
-  switch (kind) {
+export function itemTypeToken(type: ItemType): PaletteToken {
+  switch (type) {
     case 'task': return 'blue';
     case 'project': return 'sage';
     case 'goal': return 'lavender';
     case 'purchase': return 'peach';
     case 'idea': return 'yellow';
+  }
+}
+
+/** Where an item sits between "not yet" and "done". */
+export function itemStatusToken(status: ItemStatus): PaletteToken {
+  switch (status) {
+    case 'notStarted': return 'slate';
+    case 'inProgress': return 'blue';
+    case 'done': return 'sage';
+  }
+}
+
+export function captureKindToken(kind: CaptureKind): PaletteToken {
+  switch (kind) {
     case 'note': return 'clay';
     case 'unsorted': return 'slate';
+    // The kinds that are also item types must not drift from them: the same
+    // thing wears the same colour in the create sheet, the inbox and a
+    // project's list.
+    case 'task':
+    case 'project':
+    case 'goal':
+    case 'purchase':
+    case 'idea':
+      return itemTypeToken(kind);
     default: return 'slate';
   }
 }

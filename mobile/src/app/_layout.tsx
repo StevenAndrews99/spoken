@@ -58,7 +58,7 @@ function Shell() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="capture" options={{ presentation: 'modal', title: 'Capture' }} />
+        <Stack.Screen name="capture" options={{ presentation: 'modal', title: 'New item' }} />
       </Stack>
 
       {celebration ? (

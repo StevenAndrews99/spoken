@@ -4,6 +4,8 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Button, Card, Divider, Row, Screen, SectionHeader, Txt } from '@/ui/primitives';
 import { SignalBadge } from '@/ui/signal';
 import { Checkbox, completionHaptic, lightHaptic } from '@/ui/task';
+import { ItemControls } from '@/ui/ItemControls';
+import { ItemTypeChip } from '@/ui/item';
 import { useApp, useQuery, useTheme } from '@/state/AppProvider';
 import { asToken } from '@/design/theme';
 import * as Format from '@/design/format';
@@ -21,6 +23,8 @@ import { SignalBand, bandTitle } from '@/domain/signal/band';
 import { explainScore, type SignalScore } from '@/domain/signal/score';
 import { factorTitle } from '@/domain/signal/weights';
 import { addDays } from '@/domain/core/dates';
+import { taskStatusToItem } from '@/domain/items/item';
+import type { ItemRef } from '@/services/itemService';
 
 interface Data {
   task: TaskView | null;
@@ -59,6 +63,16 @@ export default function TaskDetailScreen() {
   }
 
   const isComplete = task.status === 'completed';
+
+  const ref: ItemRef = {
+    id: task.id,
+    type: 'task',
+    title: task.title,
+    detail: task.detail,
+    status: taskStatusToItem(task.status),
+    colorToken: task.project?.colorToken ?? 'blue',
+    parentId: task.projectId,
+  };
 
   async function toggle() {
     if (!db || !task) return;
@@ -113,6 +127,19 @@ export default function TaskDetailScreen() {
             token={asToken(task.project?.colorToken)}
           />
         </Card>
+
+        <View style={{ gap: theme.spacing.m }}>
+          <SectionHeader title="Details" />
+          <Card>
+            <Row gap={theme.spacing.s}>
+              <Txt variant="caption" tone="tertiary" style={{ flex: 1, fontWeight: '600' }}>
+                ITEM TYPE
+              </Txt>
+              <ItemTypeChip type="task" />
+            </Row>
+            <ItemControls item={ref} onChanged={reload} />
+          </Card>
+        </View>
 
         {task.isBlocked ? (
           <Card>

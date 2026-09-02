@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AppProvider, useApp } from '@/state/AppProvider';
 import { Onboarding } from '@/ui/Onboarding';
+import { Confetti } from '@/ui/Confetti';
 import { Button, Card, Loading, Mascot, Row, Txt } from '@/ui/primitives';
 
 export default function RootLayout() {
@@ -18,7 +19,9 @@ export default function RootLayout() {
 }
 
 function Shell() {
-  const { isReady, error, theme, profile, celebration, celebrate } = useApp();
+  const {
+    isReady, error, theme, profile, celebration, celebrate, confettiKey, clearConfetti,
+  } = useApp();
 
   // Never fail silently: if the database will not open, the user needs to know
   // their work is not being saved.
@@ -81,6 +84,10 @@ function Shell() {
           </Card>
         </View>
       ) : null}
+
+      {/* Last, so it sits above every screen and above the banner: the burst
+          should read as happening to the app, not to one card. */}
+      {confettiKey > 0 ? <Confetti key={confettiKey} onDone={clearConfetti} /> : null}
     </View>
   );
 }

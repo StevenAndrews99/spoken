@@ -109,6 +109,25 @@ describe('The project hierarchy', () => {
   });
 });
 
+  /**
+   * The project screen renders open tasks in one section and everything else
+   * in another. It used to build the second by excluding tasks, so a task set
+   * to Done was filed under the project and shown nowhere on it.
+   */
+  test('a completed task is still listed under its project', async () => {
+    const project = await createItem(db, { type: 'project', title: 'eBay' });
+    const task = await createItem(db, {
+      type: 'task', title: 'Pack eBay packages', parentId: project.id,
+    });
+
+    await setItemStatus(db, task, 'done', now);
+
+    const children = await itemsForParent(db, project.id);
+    const found = children.find((child) => child.id === task.id);
+    expect(found?.status).toBe('done');
+    expect(found?.parentId).toBe(project.id);
+  });
+
 describe('Status', () => {
   test('every type round-trips all three stages', async () => {
     const stages: ItemStatus[] = ['notStarted', 'inProgress', 'done'];

@@ -85,8 +85,18 @@ export default function ProjectScreen() {
     parentId: null,
   };
 
-  // Tasks have their own section below, with checkboxes and signal.
-  const others = data.children.filter((child) => child.type !== 'task');
+  // Open tasks get the richer row below - checkbox, signal, due date - but
+  // only the first few, so the section stays a shortlist rather than a dump.
+  const nextUp = open.slice(0, 8);
+
+  // Everything else under the project, whatever it is. Derived by subtracting
+  // what is already on screen rather than by filtering on type, so nothing can
+  // be filed here and rendered nowhere: a task set to Done used to vanish from
+  // its own project.
+  const shownIds = new Set(nextUp.map((task) => task.id));
+  const others = data.children.filter(
+    (child) => !(child.type === 'task' && shownIds.has(child.id)),
+  );
 
   return (
     <>
@@ -165,7 +175,7 @@ export default function ProjectScreen() {
             </Card>
           ) : (
             <Card padding={theme.spacing.m}>
-              {open.slice(0, 8).map((task) => (
+              {nextUp.map((task) => (
                 <TaskRow
                   key={task.id}
                   task={task}
@@ -187,7 +197,7 @@ export default function ProjectScreen() {
         {others.length > 0 ? (
           <View style={{ gap: theme.spacing.m }}>
             <SectionHeader
-              title="Also under this project"
+              title="Everything else here"
               subtitle={`${others.length} ${others.length === 1 ? 'item' : 'items'}`}
             />
             <Card padding={theme.spacing.m}>

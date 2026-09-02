@@ -2,12 +2,14 @@ import React from 'react';
 import { View } from 'react-native';
 import { Txt } from './primitives';
 import { Select, type SelectOption } from './Select';
+import { completionHaptic } from './task';
 import { useApp, useQuery, useTheme } from '@/state/AppProvider';
 import { itemTypeToken } from '@/design/signal';
 import { allProjects } from '@/db/repositories/catalog';
 import type { Project } from '@/db/models';
 import { setItemParent, setItemStatus, type ItemRef } from '@/services/itemService';
 import { ITEM_STATUSES, itemStatusTitle, type ItemStatus } from '@/domain/items/item';
+import { SignalBand } from '@/domain/signal/band';
 
 /**
  * The two dropdowns every item carries.
@@ -18,7 +20,7 @@ import { ITEM_STATUSES, itemStatusTitle, type ItemStatus } from '@/domain/items/
  */
 export function ItemControls({ item, onChanged }: { item: ItemRef; onChanged: () => void }) {
   const theme = useTheme();
-  const { db, refresh } = useApp();
+  const { db, refresh, burstConfetti } = useApp();
 
   const { data: projects } = useQuery<Project[]>((database) => allProjects(database), []);
 
@@ -52,6 +54,12 @@ export function ItemControls({ item, onChanged }: { item: ItemRef; onChanged: ()
           if (!db) return;
           void (async () => {
             await setItemStatus(db, item, status);
+            // Only on the way in. Re-picking Done on something already done is
+            // not an achievement, and neither is moving one back.
+            if (status === 'done' && item.status !== 'done') {
+              completionHaptic(SignalBand.high);
+              burstConfetti();
+            }
             refresh();
             onChanged();
           })();

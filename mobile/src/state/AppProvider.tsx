@@ -28,10 +28,18 @@ interface AppContextValue {
   isReady: boolean;
   error: string | null;
   celebration: Celebration | null;
+  /**
+   * Non-zero while a confetti burst is running; each burst gets a new value,
+   * which is also the key that restarts the animation.
+   */
+  confettiKey: number;
   /** Signals that data changed and screens should reload. */
   refresh: () => void;
   reloadProfile: () => Promise<void>;
   celebrate: (celebration: Celebration | null) => void;
+  /** Throws confetti. Reserved for finishing something. */
+  burstConfetti: () => void;
+  clearConfetti: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -43,9 +51,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [celebration, setCelebration] = useState<Celebration | null>(null);
+  const [confettiKey, setConfettiKey] = useState(0);
   const lastRefreshedDay = useRef<number | null>(null);
 
   const refresh = useCallback(() => setRevision((value) => value + 1), []);
+  const burstConfetti = useCallback(() => setConfettiKey((value) => value + 1), []);
+  const clearConfetti = useCallback(() => setConfettiKey(0), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -91,11 +102,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       isReady: db != null && profile != null,
       error,
       celebration,
+      confettiKey,
       refresh,
       reloadProfile,
       celebrate: setCelebration,
+      burstConfetti,
+      clearConfetti,
     }),
-    [db, profile, scheme, revision, error, celebration, refresh, reloadProfile],
+    [
+      db, profile, scheme, revision, error, celebration, confettiKey,
+      refresh, reloadProfile, burstConfetti, clearConfetti,
+    ],
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

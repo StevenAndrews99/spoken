@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { Button, Card, Row, Screen, SectionHeader, Txt } from '@/ui/primitives';
 import { SignalBadge } from '@/ui/signal';
@@ -125,12 +125,17 @@ export default function DailyPlanScreen() {
             <Card key={task.id} padding={theme.spacing.m}>
               <Row>
                 <Txt variant="headline" color={theme.color.accent}>{index + 1}</Txt>
-                <View style={{ flex: 1 }}>
+                <Pressable
+                  style={{ flex: 1 }}
+                  onPress={() => router.push(`/task/${task.id}`)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open ${task.title}`}
+                >
                   <Txt variant="callout">{task.title}</Txt>
                   {task.project ? (
                     <Txt variant="caption" tone="secondary">{task.project.name}</Txt>
                   ) : null}
-                </View>
+                </Pressable>
                 <Button label="Remove" onPress={() => toggle(task.id)} token="slate" />
               </Row>
             </Card>
@@ -144,7 +149,14 @@ export default function DailyPlanScreen() {
             .slice(0, 8)
             .map((task) => (
               <Row key={task.id} align="flex-start">
-                <View style={{ flex: 1, paddingVertical: theme.spacing.s }}>
+                {/* Choosing a Big 3 sometimes means checking what a task
+                    involves first, so the row itself opens it. */}
+                <Pressable
+                  style={{ flex: 1, paddingVertical: theme.spacing.s }}
+                  onPress={() => router.push(`/task/${task.id}`)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open ${task.title}`}
+                >
                   <Txt variant="callout" numberOfLines={1}>{task.title}</Txt>
                   <Row gap={theme.spacing.s}>
                     {task.project ? (
@@ -154,7 +166,7 @@ export default function DailyPlanScreen() {
                       <Txt variant="caption" tone="tertiary">{Format.relativeDay(task.dueDate)}</Txt>
                     ) : null}
                   </Row>
-                </View>
+                </Pressable>
                 <SignalBadge band={task.signalBand} />
                 <Button
                   label="Add"

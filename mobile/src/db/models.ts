@@ -121,6 +121,21 @@ export interface Goal {
   manualProgress: number | null;
 }
 
+/**
+ * How far along a goal is, on 0...1.
+ *
+ * A number the user typed always wins over the arithmetic: some goals only
+ * their owner can measure.
+ */
+export function goalProgress(goal: Goal): number {
+  if (goal.status === 'completed') return 1;
+  if (goal.manualProgress != null) return Math.min(1, Math.max(0, goal.manualProgress));
+  if (goal.targetValue != null && goal.targetValue !== 0) {
+    return Math.min(1, Math.max(0, (goal.currentValue ?? 0) / goal.targetValue));
+  }
+  return 0;
+}
+
 export interface Task {
   id: string;
   title: string;

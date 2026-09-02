@@ -93,19 +93,22 @@ export default function InboxScreen() {
 
               return (
                 <Card key={capture.id}>
-                  <Row align="flex-start" gap={theme.spacing.s}>
-                    <Txt variant="body" style={{ flex: 1 }}>{capture.text}</Txt>
+                  {/* The thought itself is the point of this screen, so it
+                      gets the full width and the largest type on the card.
+                      Everything else is a footnote to it. */}
+                  <Txt variant="title">{capture.text}</Txt>
+
+                  <Row gap={theme.spacing.s} align="center">
                     {capture.kind !== 'unsorted' ? (
                       <Chip
                         label={captureKindLabel(capture.kind)}
                         token={captureKindToken(capture.kind)}
                       />
                     ) : null}
+                    <Txt variant="caption" tone="tertiary">
+                      {Format.relativeDay(capture.createdAt)}
+                    </Txt>
                   </Row>
-
-                  <Txt variant="caption" tone="tertiary">
-                    {Format.relativeDay(capture.createdAt)}
-                  </Txt>
 
                   <Row gap={theme.spacing.s} style={{ flexWrap: 'wrap' }}>
                     {showChooser ? (

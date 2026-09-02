@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Stack } from 'expo-router';
+import { Pressable } from 'react-native';
+import { Stack, useRouter } from 'expo-router';
 import { Button, Card, EmptyState, Row, Screen, SectionHeader, Txt } from '@/ui/primitives';
 import { lightHaptic } from '@/ui/task';
 import { useApp, useQuery, useTheme } from '@/state/AppProvider';
@@ -20,6 +21,7 @@ import { addDays } from '@/domain/core/dates';
  * and offers a decision.
  */
 export default function NoiseFilterScreen() {
+  const router = useRouter();
   const theme = useTheme();
   const { db, refresh } = useApp();
   const [handled, setHandled] = useState<string[]>([]);
@@ -62,10 +64,18 @@ export default function NoiseFilterScreen() {
             />
             {items.map((task) => (
               <Card key={task.id}>
-                <Txt variant="body">{task.title}</Txt>
-                {task.postponementCount > 0 ? (
-                  <Txt variant="caption" tone="tertiary">pushed {task.postponementCount}×</Txt>
-                ) : null}
+                {/* Deciding often needs the detail — what this actually was,
+                    what it is waiting on — so the title opens the task. */}
+                <Pressable
+                  onPress={() => router.push(`/task/${task.id}`)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open ${task.title}`}
+                >
+                  <Txt variant="headline">{task.title}</Txt>
+                  {task.postponementCount > 0 ? (
+                    <Txt variant="caption" tone="tertiary">pushed {task.postponementCount}×</Txt>
+                  ) : null}
+                </Pressable>
                 <Row gap={theme.spacing.s} style={{ flexWrap: 'wrap' }}>
                   <Button label="Keep" onPress={() => void act(task, 'keep')} token="slate" />
                   <Button label="Promote" onPress={() => void act(task, 'promote')} token="blue" />

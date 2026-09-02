@@ -352,6 +352,40 @@ export async function updateGoal(db: SqlDatabase, id: string, input: GoalInput):
   if (input.projectIds) await setGoalProjects(db, id, input.projectIds);
 }
 
+/**
+ * Narrow writes for the two things a goal screen changes constantly.
+ *
+ * Kept apart from `updateGoal` so nudging a number never has to round-trip the
+ * whole record — and so it cannot quietly blank a field the caller forgot.
+ */
+export async function setGoalMeasurement(
+  db: SqlDatabase,
+  id: string,
+  values: { currentValue?: number | null; manualProgress?: number | null },
+): Promise<void> {
+  if (values.currentValue !== undefined) {
+    await db.run('UPDATE goals SET current_value = ? WHERE id = ?', [values.currentValue, id]);
+  }
+  if (values.manualProgress !== undefined) {
+    await db.run('UPDATE goals SET manual_progress = ? WHERE id = ?', [values.manualProgress, id]);
+  }
+}
+
+export async function setGoalStatus(
+  db: SqlDatabase,
+  id: string,
+  status: string,
+  at: Date = new Date(),
+): Promise<void> {
+  await db.run(
+    `UPDATE goals
+     SET status = ?,
+         completed_at = CASE WHEN ? = 'completed' THEN ? ELSE NULL END
+     WHERE id = ?`,
+    [status, status, at.getTime(), id],
+  );
+}
+
 export async function deleteGoal(db: SqlDatabase, id: string): Promise<void> {
   await db.run('DELETE FROM goals WHERE id = ?', [id]);
 }

@@ -51,6 +51,9 @@ function Shell() {
           headerStyle: { backgroundColor: theme.color.background },
           headerTintColor: theme.color.textPrimary,
           headerShadowVisible: false,
+          // Without this the label falls back to the previous route's name,
+          // which is how "(tabs)" ended up on the back button.
+          headerBackTitle: 'Back',
           contentStyle: { backgroundColor: theme.color.background },
         }}
       >

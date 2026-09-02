@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { Button, Card, Row, Screen, SectionHeader, StatTile, Txt } from '@/ui/primitives';
 import { MomentumBadge } from '@/ui/signal';
@@ -153,7 +153,14 @@ export default function WeeklyPlanScreen() {
               const isPicked = currentFocus.includes(project.id);
               return (
                 <Row key={project.id}>
-                  <Txt variant="callout" style={{ flex: 1 }}>{project.name}</Txt>
+                  <Pressable
+                    style={{ flex: 1, paddingVertical: theme.spacing.s }}
+                    onPress={() => router.push(`/project/${project.id}`)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Open ${project.name}`}
+                  >
+                    <Txt variant="callout">{project.name}</Txt>
+                  </Pressable>
                   <MomentumBadge state={project.momentumState} showLabel={false} />
                   <Button
                     label={isPicked ? 'Picked' : 'Pick'}
@@ -179,12 +186,14 @@ export default function WeeklyPlanScreen() {
           <View style={{ gap: theme.spacing.m }}>
             <SectionHeader title="What it's all for" />
             {data.goals.slice(0, 3).map((goal) => (
-              <Card key={goal.id}>
-                <Txt variant="headline">{goal.title}</Txt>
-                {goal.motivation ? (
-                  <Txt variant="callout" tone="secondary">“{goal.motivation}”</Txt>
-                ) : null}
-              </Card>
+              <Pressable key={goal.id} onPress={() => router.push(`/goal/${goal.id}`)}>
+                <Card>
+                  <Txt variant="headline">{goal.title}</Txt>
+                  {goal.motivation ? (
+                    <Txt variant="callout" tone="secondary">“{goal.motivation}”</Txt>
+                  ) : null}
+                </Card>
+              </Pressable>
             ))}
           </View>
         ) : null}
@@ -194,12 +203,19 @@ export default function WeeklyPlanScreen() {
             <SectionHeader title="Due this week" />
             <Card padding={theme.spacing.m}>
               {data.dueThisWeek.slice(0, 6).map((task) => (
-                <Row key={task.id}>
-                  <Txt variant="callout" style={{ flex: 1 }} numberOfLines={1}>{task.title}</Txt>
-                  {task.dueDate ? (
-                    <Txt variant="caption" tone="secondary">{Format.relativeDay(task.dueDate)}</Txt>
-                  ) : null}
-                </Row>
+                <Pressable
+                  key={task.id}
+                  onPress={() => router.push(`/task/${task.id}`)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open ${task.title}`}
+                >
+                  <Row style={{ paddingVertical: theme.spacing.s }}>
+                    <Txt variant="callout" style={{ flex: 1 }} numberOfLines={1}>{task.title}</Txt>
+                    {task.dueDate ? (
+                      <Txt variant="caption" tone="secondary">{Format.relativeDay(task.dueDate)}</Txt>
+                    ) : null}
+                  </Row>
+                </Pressable>
               ))}
             </Card>
           </View>

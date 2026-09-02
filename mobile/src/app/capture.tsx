@@ -1,16 +1,15 @@
 import React, { useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
-import { Button, Card, Row, Screen, Txt } from '@/ui/primitives';
+import { Button, Row, Screen, Txt } from '@/ui/primitives';
 import { Select, type SelectOption } from '@/ui/Select';
-import { ItemTypeChip } from '@/ui/item';
 import { lightHaptic } from '@/ui/task';
 import { useApp, useQuery, useTheme } from '@/state/AppProvider';
 import { itemTypeToken } from '@/design/signal';
 import { allProjects } from '@/db/repositories/catalog';
 import { createCapture } from '@/db/repositories/planning';
 import type { Project } from '@/db/models';
-import { createItem, itemRoute, type ItemRef } from '@/services/itemService';
+import { createItem } from '@/services/itemService';
 import {
   ITEM_STATUSES, ITEM_TYPES, itemStatusTitle, itemTypeTitle,
   type ItemStatus, type ItemType,
@@ -37,7 +36,6 @@ export default function CreateScreen() {
   const [detail, setDetail] = useState('');
   const [parentId, setParentId] = useState<string | null>(null);
   const [status, setStatus] = useState<ItemStatus>('notStarted');
-  const [recent, setRecent] = useState<ItemRef[]>([]);
 
   const { data: projects } = useQuery<Project[]>((database) => allProjects(database), []);
 
@@ -80,18 +78,16 @@ export default function CreateScreen() {
     if (isUnsorted) {
       await createCapture(db, trimmed, 'unsorted');
     } else {
-      const created = await createItem(db, {
+      await createItem(db, {
         type, title: trimmed, detail, status, parentId: canHaveParent ? parentId : null,
       });
-      setRecent((current) => [created, ...current].slice(0, 4));
     }
 
     lightHaptic();
-    // Cleared, but the type and parent stay put: entering five tasks for one
-    // project should not mean setting the same two dropdowns five times.
-    setTitle('');
-    setDetail('');
     refresh();
+    // Creating is the end of this errand, so the sheet closes and leaves you
+    // wherever you opened it from, with the new item already there.
+    router.back();
   }
 
   return (
@@ -176,7 +172,7 @@ export default function CreateScreen() {
         ) : null}
 
         <Row gap={theme.spacing.m}>
-          <Button label="Done" onPress={() => router.back()} token="slate" style={{ flex: 1 }} />
+          <Button label="Cancel" onPress={() => router.back()} token="slate" style={{ flex: 1 }} />
           <Button
             label="Create"
             onPress={() => void create()}
@@ -185,25 +181,6 @@ export default function CreateScreen() {
             style={{ flex: 1 }}
           />
         </Row>
-
-        {recent.length > 0 ? (
-          <Card padding={theme.spacing.m}>
-            <Txt variant="caption" tone="tertiary">Just created</Txt>
-            {recent.map((item) => (
-              <Pressable
-                key={`${item.type}-${item.id}`}
-                onPress={() => router.push(itemRoute(item))}
-                accessibilityRole="button"
-                accessibilityLabel={`Open ${item.title}`}
-              >
-                <Row gap={theme.spacing.s} style={{ paddingVertical: theme.spacing.xs }}>
-                  <Txt variant="callout" style={{ flex: 1 }} numberOfLines={1}>{item.title}</Txt>
-                  <ItemTypeChip type={item.type} />
-                </Row>
-              </Pressable>
-            ))}
-          </Card>
-        ) : null}
       </Screen>
     </>
   );

@@ -58,6 +58,7 @@ export default function IdeaDetailScreen() {
     status: idea.status,
     colorToken: idea.colorToken,
     parentId: idea.projectId,
+    createdAt: idea.createdAt,
   };
 
   async function save() {

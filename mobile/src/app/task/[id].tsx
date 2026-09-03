@@ -72,6 +72,7 @@ export default function TaskDetailScreen() {
     status: taskStatusToItem(task.status),
     colorToken: task.project?.colorToken ?? 'blue',
     parentId: task.projectId,
+    createdAt: task.createdAt,
   };
 
   async function toggle() {

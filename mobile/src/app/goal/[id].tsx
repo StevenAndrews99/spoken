@@ -77,6 +77,7 @@ export default function GoalDetailScreen() {
     status: goalStatusToItem(goal.status),
     colorToken: goal.colorToken,
     parentId: goal.projectId,
+    createdAt: goal.createdAt,
   };
 
   async function saveEdits() {

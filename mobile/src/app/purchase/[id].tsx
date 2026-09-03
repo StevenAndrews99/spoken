@@ -65,6 +65,7 @@ export default function PurchaseDetailScreen() {
     status: purchaseStatusToItem(purchase.status),
     colorToken: 'peach',
     parentId: purchase.projectId,
+    createdAt: purchase.createdAt,
   };
 
   async function save() {

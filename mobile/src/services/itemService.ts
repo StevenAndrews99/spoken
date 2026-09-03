@@ -18,6 +18,7 @@ import {
   type ItemStatus, type ItemType,
 } from '@/domain/items/item';
 import { PurchaseStatus } from '@/domain/purchasing/purchasing';
+import { startOfDay } from '@/domain/core/dates';
 
 /**
  * One item, seen through the shared vocabulary.
@@ -35,6 +36,7 @@ export interface ItemRef {
   colorToken: string;
   /** The project it is filed under. Always null for a project. */
   parentId: string | null;
+  createdAt: Date;
 }
 
 export function itemRoute(item: { type: ItemType; id: string }): string {
@@ -68,31 +70,44 @@ export async function createItem(db: SqlDatabase, input: NewItemInput): Promise<
       const id = await createProject(db, {
         name: title, detail, status: itemStatusToProject(status),
       });
-      return { id, type: 'project', title, detail, status, colorToken: 'blue', parentId: null };
+      return {
+        id, type: 'project', title, detail, status,
+        colorToken: 'blue', parentId: null, createdAt: new Date(),
+      };
     }
     case 'task': {
       const task = await addTask(db, {
         title, detail, status: itemStatusToTask(status), projectId: parentId,
       });
       return {
-        id: task.id, type: 'task', title, detail, status, colorToken: 'blue', parentId,
+        id: task.id, type: 'task', title, detail, status,
+        colorToken: 'blue', parentId, createdAt: task.createdAt,
       };
     }
     case 'goal': {
       const id = await createGoal(db, {
         title, detail, status: itemStatusToGoal(status), projectId: parentId,
       });
-      return { id, type: 'goal', title, detail, status, colorToken: 'lavender', parentId };
+      return {
+        id, type: 'goal', title, detail, status,
+        colorToken: 'lavender', parentId, createdAt: new Date(),
+      };
     }
     case 'purchase': {
       const id = await createPurchase(db, {
         name: title, detail, status: itemStatusToPurchase(status), projectId: parentId,
       });
-      return { id, type: 'purchase', title, detail, status, colorToken: 'peach', parentId };
+      return {
+        id, type: 'purchase', title, detail, status,
+        colorToken: 'peach', parentId, createdAt: new Date(),
+      };
     }
     case 'idea': {
       const id = await createIdea(db, { title, detail, status, projectId: parentId });
-      return { id, type: 'idea', title, detail, status, colorToken: 'yellow', parentId };
+      return {
+        id, type: 'idea', title, detail, status,
+        colorToken: 'yellow', parentId, createdAt: new Date(),
+      };
     }
   }
 }
@@ -222,18 +237,63 @@ export async function deleteItem(db: SqlDatabase, item: ItemRef): Promise<void> 
   }
 }
 
-/** Items with no project yet — the loose ends a project view cannot show. */
-export async function unparentedItems(db: SqlDatabase): Promise<ItemRef[]> {
-  const [tasks, goals, purchases, ideas] = await Promise.all([
-    allTasks(db), allGoals(db), allPurchases(db), allIdeas(db),
+/** Every item of every type, in one list. */
+export async function allItems(db: SqlDatabase): Promise<ItemRef[]> {
+  const [projects, tasks, goals, purchases, ideas] = await Promise.all([
+    allProjects(db), allTasks(db), allGoals(db), allPurchases(db), allIdeas(db),
   ]);
 
   return [
-    ...goals.filter((goal) => goal.projectId == null).map(goalRef),
-    ...tasks.filter((task) => task.projectId == null).map(taskRef),
-    ...purchases.filter((purchase) => purchase.projectId == null).map(purchaseRef),
-    ...ideas.filter((idea) => idea.projectId == null).map(ideaRef),
+    ...projects.map(projectRef),
+    ...goals.map(goalRef),
+    ...tasks.map(taskRef),
+    ...purchases.map(purchaseRef),
+    ...ideas.map(ideaRef),
   ];
+}
+
+/** Items with no project yet — the loose ends a project view cannot show. */
+export async function unparentedItems(db: SqlDatabase): Promise<ItemRef[]> {
+  return (await allItems(db)).filter(
+    (item) => item.type !== 'project' && item.parentId == null,
+  );
+}
+
+/**
+ * What the home screen owes the user today.
+ *
+ * Two things belong here: work actually under way, and anything made today.
+ * The second half exists because creating something used to be invisible - a
+ * new project sits at "Not started", which the projects list filtered out, and
+ * a new task has to out-score four others to reach Today's Signal. Making
+ * something and then not being able to find it is the fastest way to stop
+ * trusting an app.
+ *
+ * It is not a backlog. Untouched work drops off tomorrow and lives in its
+ * project, in Unfiled, or in Today's Signal once it earns a place.
+ */
+export async function todaysAgenda(
+  db: SqlDatabase,
+  options: { now?: Date; excludeIds?: readonly string[] } = {},
+): Promise<ItemRef[]> {
+  const now = options.now ?? new Date();
+  const since = startOfDay(now).getTime();
+  const excluded = new Set(options.excludeIds ?? []);
+
+  return (await allItems(db))
+    .filter((item) => item.status !== 'done')
+    .filter((item) => !excluded.has(item.id))
+    .filter(
+      (item) => item.status === 'inProgress' || item.createdAt.getTime() >= since,
+    )
+    .sort((a, b) => {
+      // Started work leads; then newest first, so the thing just created is at
+      // the top where the user is already looking.
+      const aStarted = a.status === 'inProgress';
+      const bStarted = b.status === 'inProgress';
+      if (aStarted !== bStarted) return aStarted ? -1 : 1;
+      return b.createdAt.getTime() - a.createdAt.getTime();
+    });
 }
 
 // MARK: - Shapes
@@ -253,6 +313,7 @@ function projectRef(project: NonNullable<ProjectRow>): ItemRef {
     status: projectStatusToItem(project.status),
     colorToken: project.colorToken,
     parentId: null,
+    createdAt: project.createdAt,
   };
 }
 
@@ -265,6 +326,7 @@ function taskRef(task: NonNullable<TaskRow>): ItemRef {
     status: taskStatusToItem(task.status),
     colorToken: 'blue',
     parentId: task.projectId,
+    createdAt: task.createdAt,
   };
 }
 
@@ -277,6 +339,7 @@ function goalRef(goal: NonNullable<GoalRow>): ItemRef {
     status: goalStatusToItem(goal.status),
     colorToken: goal.colorToken,
     parentId: goal.projectId,
+    createdAt: goal.createdAt,
   };
 }
 
@@ -289,6 +352,7 @@ function purchaseRef(purchase: NonNullable<PurchaseRow>): ItemRef {
     status: purchaseStatusToItem(purchase.status as PurchaseStatus),
     colorToken: 'peach',
     parentId: purchase.projectId,
+    createdAt: purchase.createdAt,
   };
 }
 
@@ -301,5 +365,6 @@ function ideaRef(idea: NonNullable<IdeaRow>): ItemRef {
     status: idea.status,
     colorToken: idea.colorToken,
     parentId: idea.projectId,
+    createdAt: idea.createdAt,
   };
 }

@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { Button, Card, EmptyState, MascotMessage, Row, Screen, SectionHeader, StatTile, Txt } from '@/ui/primitives';
 import { MomentumBadge, SignalBadge, WheelChart } from '@/ui/signal';
 import { Checkbox, completionHaptic, lightHaptic } from '@/ui/task';
+import { ItemList } from '@/ui/item';
 import { useApp, useQuery, useTheme } from '@/state/AppProvider';
 import { asToken } from '@/design/theme';
 import * as Format from '@/design/format';
@@ -15,6 +16,7 @@ import { projectStatusIsOpen, taskStatusIsOpen, type Project, type TaskView } fr
 import { lowSignalWork, selectTodaysSignal } from '@/services/signalService';
 import { completeTask, postponeTask, reopenTask } from '@/services/taskService';
 import { dayCapacity } from '@/services/planningService';
+import { itemRoute, todaysAgenda, type ItemRef } from '@/services/itemService';
 import { personalWheelIn, spokeColors } from '@/services/progressService';
 import { EMPTY_WHEEL, mostNeglectedSpoke, wheelAlignmentScore, wheelHasData, type PersonalWheel } from '@/domain/analytics/personalWheel';
 import { capacitySummary, isOvercommitted, type CapacityReport } from '@/domain/planning/capacity';
@@ -24,6 +26,7 @@ import { isOverCapacity } from '@/domain/signal/todaysSignal';
 
 interface TodayData {
   picks: TaskView[];
+  agenda: ItemRef[];
   overdue: TaskView[];
   projects: Project[];
   wheel: PersonalWheel;
@@ -36,7 +39,7 @@ interface TodayData {
 }
 
 const EMPTY: TodayData = {
-  picks: [], overdue: [], projects: [], wheel: EMPTY_WHEEL, colors: {},
+  picks: [], agenda: [], overdue: [], projects: [], wheel: EMPTY_WHEEL, colors: {},
   inboxCount: 0, lowSignalCount: 0, capacity: null, plannedSeconds: 0, overCapacity: false,
 };
 
@@ -138,6 +141,18 @@ export default function TodayScreen() {
           </View>
         ) : null}
       </View>
+
+      {data.agenda.length > 0 ? (
+        <View style={{ gap: theme.spacing.m }}>
+          <SectionHeader
+            title="Today's agenda"
+            subtitle="What you've started, and what you added today"
+          />
+          <Card padding={theme.spacing.m}>
+            <ItemList items={data.agenda} onOpen={(item) => router.push(itemRoute(item))} />
+          </Card>
+        </View>
+      ) : null}
 
       {data.overdue.length > 0 ? (
         <View style={{ gap: theme.spacing.m }}>
@@ -316,13 +331,15 @@ async function loadToday(
     .sort((a, b) => (a.dueDate?.getTime() ?? 0) - (b.dueDate?.getTime() ?? 0));
 
   const projects = (await allProjects(db))
-    .filter((project) => project.status === 'active')
+    .filter((project) => projectStatusIsOpen(project.status))
     .sort((a, b) => b.momentumScore - a.momentumScore);
 
   const week = weekContaining(now, weekStartsOn);
 
   return {
     picks,
+    // Deduped against the picks above, so nothing is listed twice on one screen.
+    agenda: await todaysAgenda(db, { now, excludeIds: picks.map((pick) => pick.id) }),
     overdue,
     projects,
     wheel: await personalWheelIn(db, week),
@@ -353,6 +370,10 @@ function mascotMessage(data: TodayData, _name: string): string | null {
   if (data.capacity && isOvercommitted(data.capacity)) return capacitySummary(data.capacity);
   if (data.overdue.length >= 3) return 'A few things have slipped past their date. Worth a quick pass.';
   if (data.picks.length === 0) {
+    // "Nothing pressing" is only true when the agenda is empty too. Saying it
+    // over a list of things the user just made would read as not paying
+    // attention.
+    if (data.agenda.length > 0) return null;
     return data.inboxCount > 0
       ? `Nothing planned yet. There are ${data.inboxCount} things waiting in your inbox.`
       : "Nothing pressing today. That's allowed.";

@@ -83,6 +83,7 @@ export default function ProjectScreen() {
     status: projectStatusToItem(project.status),
     colorToken: project.colorToken,
     parentId: null,
+    createdAt: project.createdAt,
   };
 
   // Open tasks get the richer row below - checkbox, signal, due date - but

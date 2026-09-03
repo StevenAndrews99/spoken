@@ -7,7 +7,7 @@ import { getPurchase } from '@/db/repositories/purchases';
 import { getTask } from '@/db/repositories/tasks';
 import {
   createItem, itemRoute, itemsForParent, loadItem, setItemParent, setItemStatus,
-  unparentedItems,
+  todaysAgenda, unparentedItems,
 } from './itemService';
 import { ITEM_TYPES, type ItemStatus, type ItemType } from '@/domain/items/item';
 import { PurchaseStatus } from '@/domain/purchasing/purchasing';
@@ -184,6 +184,69 @@ describe('Status', () => {
     expect((await getProject(db, project.id))?.status).toBe('completed');
     expect((await getGoal(db, goal.id))?.status).toBe('completed');
     expect((await getIdea(db, idea.id))?.status).toBe('inProgress');
+  });
+});
+
+describe("Today's agenda", () => {
+  /**
+   * The complaint this exists for: a new project sits at "Not started", which
+   * the home screen's project list filtered out, and a new task has to
+   * out-score four others to reach Today's Signal. So creating anything could
+   * leave no trace on the screen the user was looking at.
+   */
+  test('anything created today appears, whatever its type', async () => {
+    for (const type of ITEM_TYPES) {
+      await createItem(db, { type, title: `A new ${type}` });
+    }
+
+    const agenda = await todaysAgenda(db);
+
+    expect(agenda.map((item) => item.type).sort()).toEqual([...ITEM_TYPES].sort());
+  });
+
+  test('work already under way stays, however old it is', async () => {
+    const task = await createItem(db, { type: 'task', title: 'Long-running thing' });
+    await setItemStatus(db, task, 'inProgress', now);
+    await db.run('UPDATE tasks SET created_at = ? WHERE id = ?', [
+      new Date(2020, 0, 1).getTime(), task.id,
+    ]);
+
+    const agenda = await todaysAgenda(db);
+    expect(agenda.map((item) => item.title)).toEqual(['Long-running thing']);
+  });
+
+  test('untouched older work drops off, so this cannot silt up into a backlog', async () => {
+    const stale = await createItem(db, { type: 'task', title: 'Made last year' });
+    await db.run('UPDATE tasks SET created_at = ? WHERE id = ?', [
+      new Date(2020, 0, 1).getTime(), stale.id,
+    ]);
+
+    expect(await todaysAgenda(db)).toHaveLength(0);
+  });
+
+  test('finished work is gone from it', async () => {
+    const task = await createItem(db, { type: 'task', title: 'Pack boxes' });
+    await setItemStatus(db, task, 'done', now);
+
+    expect(await todaysAgenda(db)).toHaveLength(0);
+  });
+
+  test('started work leads, then the newest, so what you just made is on top', async () => {
+    const older = await createItem(db, { type: 'idea', title: 'Older idea' });
+    await createItem(db, { type: 'task', title: 'Newest' });
+    await setItemStatus(db, older, 'inProgress', now);
+
+    const agenda = await todaysAgenda(db);
+    expect(agenda.map((item) => item.title)).toEqual(['Older idea', 'Newest']);
+  });
+
+  /** Today's Signal already lists its picks; one screen must not repeat them. */
+  test('excluded ids are left out', async () => {
+    const task = await createItem(db, { type: 'task', title: 'Already shown above' });
+    await createItem(db, { type: 'task', title: 'Not shown above' });
+
+    const agenda = await todaysAgenda(db, { excludeIds: [task.id] });
+    expect(agenda.map((item) => item.title)).toEqual(['Not shown above']);
   });
 });
 
